@@ -164,6 +164,7 @@ while [ $# -gt 0 ]; do
     --timeout)   tmo="$2"; shift 2 ;;
     --artifacts) arts="$2"; shift 2 ;;
     --cmd|--command) inline="$2"; shift 2 ;;
+    --script)    script="$2"; shift 2 ;;
     --ghidra)    ghidra="true"; shift ;;
     --no-ghidra) ghidra="false"; shift ;;
     --profiles)  profiles="$2"; shift 2 ;;
