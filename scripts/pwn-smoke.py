@@ -43,8 +43,10 @@ check("checksec", bool(shutil.which("checksec")), run(["checksec", "--version"])
 check("ROPgadget", bool(shutil.which("ROPgadget")), run(["ROPgadget", "--version"]))
 check("one_gadget", bool(shutil.which("one_gadget")), run(["one_gadget", "--version"]))
 
-checksec_out = run(["checksec", "--file=/bin/ls"])
-check("checksec /bin/ls", bool(checksec_out), checksec_out[:60])
+cs = subprocess.run(["checksec", "/bin/ls"], capture_output=True, text=True)
+cs_out = (cs.stdout + cs.stderr).strip()
+check("checksec /bin/ls", cs.returncode == 0 and "usage" not in cs_out.lower()
+      and ("RELRO" in cs_out or "NX" in cs_out or "PIE" in cs_out), cs_out.splitlines()[-1][:60] if cs_out else "")
 rop_out = subprocess.run(["ROPgadget", "--binary", "/bin/ls", "--only", "pop|ret"],
                          capture_output=True, text=True).stdout if shutil.which("ROPgadget") else ""
 check("ROPgadget /bin/ls", "0x" in rop_out)
