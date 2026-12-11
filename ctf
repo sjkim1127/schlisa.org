@@ -182,11 +182,17 @@ fi
 
 f=()
 f+=(-f "script=$script")
-if [ "$mode" = "run" ]; then f+=(-f "command=$inline"); fi
+case "$mode" in
+  run|rev|kit) f+=(-f "command=$inline") ;;
+esac
+if [ -n "$args" ]; then
+  case "$mode" in
+    pwn|rev|kit) f+=(-f "args=$args") ;;
+  esac
+fi
 f+=(-f "runner=$os" -f "artifacts=$arts" -f "timeout_minutes=$tmo")
 if [ -n "$apt" ]; then f+=(-f "apt=$apt"); fi
 if [ -n "$pip" ]; then f+=(-f "pip=$pip"); fi
-if [ "$mode" = "pwn" ]; then f+=(-f "args=$args"); fi
 if [ "$mode" = "rev" ]; then f+=(-f "with_ghidra=$ghidra"); fi
 if [ "$mode" = "kit" ]; then f+=(-f "with_ghidra=$ghidra" -f "profiles=$profiles"); fi
 
