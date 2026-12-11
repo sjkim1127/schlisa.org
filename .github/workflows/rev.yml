@@ -53,7 +53,7 @@ jobs:
     timeout-minutes: 350
     env:
       PYTHONUNBUFFERED: '1'
-      TERM: dumb
+      TERM: xterm
       PWNLIB_NOTERM: '1'
       CTFD_TOKEN: ${{ secrets.CTFD_TOKEN }}
       GH_TOKEN: ${{ github.token }}

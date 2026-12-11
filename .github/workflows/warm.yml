@@ -51,4 +51,4 @@ jobs:
           restore-keys: |
             ctf-pwn-ubuntu-22.04-
       - run: bash scripts/setup-pwn.sh
-      - run: python3 -c "import pwn; print('pwntools', pwn.__version__)"
+      - run: python3 -c "import importlib.metadata as m; print('pwntools', m.version('pwntools'))"

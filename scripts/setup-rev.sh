@@ -166,7 +166,7 @@ install_ghidra
 log "버전 확인"
 python3 -c 'import angr; print("angr", angr.__version__)' || warn "angr import 실패"
 python3 -c 'import z3; print("z3", z3.get_version_string())' || warn "z3 import 실패"
-python3 -c 'import pwn; print("pwntools", pwn.__version__)' || warn "pwntools import 실패"
+python3 -c 'import pwn; print("pwntools", pwn.__version__)' 2>/dev/null || python3 -c 'import importlib.metadata as m; print("pwntools", m.version("pwntools"))' || warn "pwntools import 실패"
 command -v kuna        >/dev/null && kuna --version 2>&1 | head -1 || warn "kuna 없음"
 command -v fission_cli >/dev/null && fission_cli --version 2>&1 | head -1 || warn "fission_cli 없음"
 [ -n "${GHIDRA_INSTALL_DIR:-}" ] && echo "ghidra $GHIDRA_INSTALL_DIR" || true

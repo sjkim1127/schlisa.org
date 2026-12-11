@@ -60,5 +60,5 @@ if [ "${INSTALL_PWNDBG:-0}" = "1" ]; then
 fi
 
 log "버전 확인"
-python3 -c 'import pwn; print("pwntools", pwn.__version__)' || warn "pwntools import 실패"
+python3 -c "import importlib.metadata as m; print('pwntools', m.version('pwntools'))" || warn "pwntools import 실패"
 ls /usr/lib/debug 2>/dev/null | head -3 || true

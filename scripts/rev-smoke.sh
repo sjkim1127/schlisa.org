@@ -11,7 +11,12 @@ import importlib, sys
 name = sys.argv[1]
 try:
     mod = importlib.import_module(name)
-    print(f"  ok   {name} {getattr(mod, '__version__', '')}")
+    try:
+        import importlib.metadata as _md
+        ver = _md.version(name if name != "pwn" else "pwntools")
+    except Exception:
+        ver = getattr(mod, "__version__", "")
+    print(f"  ok   {name} {ver}")
 except Exception as exc:  # noqa: BLE001
     print(f"  FAIL {name}: {exc}")
 PY
