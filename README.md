@@ -62,6 +62,29 @@ SageMath 는 1.5GB+ 라 이미지에 넣지 않았습니다.
 ./ctf run --cmd "docker run --rm -v \$PWD:/w -w /w sagemath/sagemath sage solve.sage"
 ```
 
+## 대회 당일 순서
+
+```bash
+# 1) 캐시 워밍 (대회 전 한 번, 10분 내외 → 이후 1~2분)
+gh workflow run kit.yml -f profiles="web,forensics,crypto,auto" \
+  -f script=scripts/kit-smoke.sh
+
+# 2) 문제 받기
+cargo xtask init web/<문제>            # 스켈레톤 생성
+./ctf kit --profiles web --cmd "./scripts/ctfd.sh dl <id>"   # → notes/attachments/<id>/
+./ctf pull                            # 아티팩트 회수
+
+# 3) 풀기 (로컬 먼저, 안 되면 Actions)
+cargo xtask status
+./ctf kit --profiles crypto --cmd "cargo xtask inventory"
+
+# 4) 검증 + 정리
+cargo xtask verify web/<문제>
+cargo xtask report
+```
+
+플래그 제출은 사람이 직접: `./scripts/ctfd.sh submit <id> 'LISATHON{...}'`
+
 ## 준비 (1회)
 
 ```bash

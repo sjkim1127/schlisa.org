@@ -82,8 +82,9 @@ jobs:
             ~/.cache/ms-playwright
             ~/.cache/torch
             ~/.cache/huggingface
-          key: ctf-kit-${{ inputs.runner }}-${{ hashFiles('tools/versions.env', 'requirements-*.txt') }}
+          key: ctf-kit-v2-${{ inputs.runner }}-${{ hashFiles('tools/versions.env', 'requirements-*.txt') }}
           restore-keys: |
+            ctf-kit-v2-${{ inputs.runner }}-
             ctf-kit-${{ inputs.runner }}-
 
       - name: Setup kit (${{ inputs.profiles }})
