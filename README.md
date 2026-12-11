@@ -69,6 +69,16 @@ SageMath 는 1.5GB+ 라 이미지에 넣지 않았습니다.
 ./ctf run --cmd "docker run --rm -v \$PWD:/w -w /w sagemath/sagemath sage solve.sage"
 ```
 
+### Windows 디버거 (cdb)
+
+`windows-latest` 러너에 `cdb.exe` 가 이미 있습니다(PATH 에는 없음). 래퍼로 호출합니다.
+
+```bash
+./ctf run --os windows-latest --cmd "bash scripts/cdb.sh x64 -c 'g;q' out/target.exe"
+```
+
+기호 서버 캐시는 `C:\symbols` 입니다. 대화형 WinDbg 가 필요하면 기존 Windows VM(`fission-windows`)을 쓰세요.
+
 ## 대회 당일 순서
 
 ```bash
