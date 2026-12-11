@@ -31,7 +31,7 @@ check_mod() { # python module
 echo "== 프로필: $PROFILES =="
 
 echo "[base/rev]"
-for c in angr kuna fission_cli r2 gdb objdump readelf qemu-aarch64-static binwalk; do
+for c in angr kuna fission_cli r2 gdb objdump readelf qemu-aarch64-static binwalk z3; do
   check_cli "$c"
 done
 check_mod angr

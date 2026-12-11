@@ -22,6 +22,13 @@ except Exception as exc:  # noqa: BLE001
 PY
 done
 
+echo "== solvers =="
+if command -v z3 >/dev/null 2>&1; then
+  printf '  z3          '; z3 --version | head -1
+else
+  echo "  z3 없음 (python -m pip install z3-solver)"
+fi
+
 echo "== decompilers =="
 command -v kuna        >/dev/null && { printf '  kuna        '; kuna --version 2>&1 | head -1; } || echo "  kuna 없음"
 command -v fission_cli >/dev/null && { printf '  fission_cli '; fission_cli --version 2>&1 | head -1; } || echo "  fission_cli 없음"

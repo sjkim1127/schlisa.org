@@ -138,6 +138,7 @@ fn doctor() -> i32 {
                 "binwalk",
                 "yara",
                 "qemu-aarch64-static",
+                "z3",
             ],
         ),
         ("pwnable", &["gdb-multiarch", "one_gadget", "patchelf", "seccomp-tools"]),
