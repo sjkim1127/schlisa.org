@@ -7,6 +7,23 @@ LISAthon-ADAPT 2026 예선(12/12) 대비. 맥에서 안 되거나 느린 작업�
 | 범용 | `./ctf run` | `run.yml` | ubuntu / **windows** / **macos** 선택 | bash, python, 추가 apt/pip 즉석 설치 |
 | pwn | `./ctf pwn` | `pwn.yml` | ubuntu-22.04(glibc 2.35) / 24.04(2.39) | pwntools, gdb(+multiarch), patchelf, one_gadget |
 | rev | `./ctf rev` | `rev.yml` | ubuntu-24.04 / 22.04 | **angr**, **kuna**, **fission**, **ghidra**, radare2, qemu-user, binwalk, upx |
+| 분야별 | `./ctf kit` | `kit.yml` | ubuntu | web / forensics / crypto / auto / ai 프로필 |
+
+### 분야별 도구 (`./ctf kit --profiles ...`)
+
+| 분야 | 프로필 | 들어가는 것 |
+|---|---|---|
+| Web | `web` | ffuf, gobuster, sqlmap, nikto, whatweb, nmap, php, playwright+chromium, mitmproxy, arjun, jwt_tool, pyjwt |
+| Forensics | `forensics` | tshark, tcpdump, sleuthkit(fls/icat), volatility3, pydicom(DICOM), dissect, oletools, exiftool, steghide, zsteg, pngcheck, binwalk, 7z/unrar, hashcat, john, tesseract, zbar |
+| Crypto | `crypto` | gmpy2, fpylll(격자), sympy, pycryptodome, galois, ecdsa, hashpumpy, pari/gp, gmp-ecm, yafu, RsaCtfTool |
+| Automotive | `auto` | can-utils(candump/cansend), python-can, cantools(DBC), canmatrix, udsoncan, doipclient, caringcaribou |
+| AI | `ai` | torch(CPU), transformers, onnx(rt), fickling(pickle 분석), modelscan, netron, openai/anthropic SDK |
+
+SageMath 는 1.5GB+ 라 이미지에 넣지 않았습니다. 필요하면:
+
+```bash
+./ctf run --cmd "docker run --rm -v \$PWD:/w -w /w sagemath/sagemath sage solve.sage"
+```
 
 ## 준비 (1회)
 
@@ -31,7 +48,15 @@ gh secret set CTFD_TOKEN          # 프롬프트에 ctfd_... 붙여넣기
 ./ctf rev --cmd "analyzeHeadless /tmp/gh proj -import ./out/chall -postScript Find.java"
 
 ./ctf pwn pwn/exp_template.py --os ubuntu-22.04 --args "HOST PORT"
+
+# 분야별 통합 툴박스
+./ctf kit --cmd "./scripts/ctfd.sh chals"
+./ctf kit --profiles forensics --cmd "tshark -r out/cap.pcap -x | head -200"
+./ctf kit --profiles crypto --cmd "python3 crypto/solve.py"
+./ctf kit --profiles web,ai --cmd "python3 ai/check.py"
 ```
+
+`--profiles` 기본값은 `web,forensics,crypto,auto` 이고, `ai` 는 무거워서 직접 넣어야 합니다.
 
 `./ctf` 는 실행 전에 **로컬 변경을 자동 커밋/푸시**합니다(워크플로가 원격 ref를 체크아웃하므로).
 끄려면 `--no-push`, 기다리지 않으려면 `--no-wait`.

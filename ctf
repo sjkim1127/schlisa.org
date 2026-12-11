@@ -15,6 +15,7 @@ usage:
   ./ctf run  <script | --cmd "CMD"> [opts]   범용 러너 (ubuntu/windows/macos)
   ./ctf pwn  <script.py>            [opts]   pwn 특화 (pwntools, glibc 매칭)
   ./ctf rev  <script | --cmd "CMD"> [opts]   angr/kuna/fission/ghidra 툴박스
+  ./ctf kit  <script | --cmd "CMD"> [opts]   분야별 통합 (web/forensics/crypto/auto/ai)
   ./ctf pull [run-id]                       아티팩트 내려받기 (기본: 최근)
   ./ctf logs [run-id]                       로그 보기 (기본: 최근)
   ./ctf ls                                  최근 실행 목록
@@ -31,6 +32,7 @@ usage:
   --no-wait           실행만 걸고 종료
 
 rev:  --ghidra | --no-ghidra
+kit:  --profiles web,forensics,crypto,auto,ai   --ghidra
 pwn:  --args "..."
 
 예:
@@ -90,7 +92,7 @@ dispatch() { # $1=workflow, rest=gh -f 인자
 
 mode="${1:-}"
 case "$mode" in
-  run|pwn|rev) shift ;;
+  run|pwn|rev|kit) shift ;;
   pull)  shift; pull "${1:-}"; exit 0 ;;
   logs)  shift; show_logs "${1:-}"; exit 0 ;;
   ls)    shift; gh run list --limit 10; exit 0 ;;
@@ -100,7 +102,7 @@ case "$mode" in
 esac
 
 script=""; inline=""; args=""; os=""; apt=""; pip=""; tmo=""; arts="out"
-ghidra="true"; wait=1; NO_PUSH=0
+ghidra="true"; wait=1; NO_PUSH=0; profiles="web,forensics,crypto,auto"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -113,6 +115,7 @@ while [ $# -gt 0 ]; do
     --cmd|--command) inline="$2"; shift 2 ;;
     --ghidra)    ghidra="true"; shift ;;
     --no-ghidra) ghidra="false"; shift ;;
+    --profiles)  profiles="$2"; shift 2 ;;
     --no-push)   NO_PUSH=1; shift ;;
     --no-wait)   wait=0; shift ;;
     -h|--help)   usage; exit 0 ;;
@@ -126,6 +129,7 @@ case "$mode" in
   run) wf="run.yml"; os="${os:-ubuntu-latest}"; tmo="${tmo:-30}" ;;
   pwn) wf="pwn.yml"; os="${os:-ubuntu-22.04}"; tmo="${tmo:-60}" ;;
   rev) wf="rev.yml"; os="${os:-ubuntu-24.04}"; tmo="${tmo:-60}" ;;
+  kit) wf="kit.yml"; os="${os:-ubuntu-24.04}"; tmo="${tmo:-60}"; ghidra="false" ;;
 esac
 
 [ -n "$script" ] || [ -n "$inline" ] || die "스크립트 경로 또는 --cmd 가 필요합니다"
@@ -155,6 +159,7 @@ if [ -n "$apt" ]; then f+=(-f "apt=$apt"); fi
 if [ -n "$pip" ]; then f+=(-f "pip=$pip"); fi
 if [ "$mode" = "pwn" ]; then f+=(-f "args=$args"); fi
 if [ "$mode" = "rev" ]; then f+=(-f "with_ghidra=$ghidra"); fi
+if [ "$mode" = "kit" ]; then f+=(-f "with_ghidra=$ghidra" -f "profiles=$profiles"); fi
 
 id="$(dispatch "$wf" "${f[@]}")"
 say "run #$id  https://github.com/$(repo_slug)/actions/runs/$id"
