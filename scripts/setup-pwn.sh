@@ -50,7 +50,14 @@ add_path "$VENV/bin"
 "$VENV/bin/python" -m pip install -q --disable-pip-version-check --upgrade pip wheel setuptools
 "$VENV/bin/python" -m pip install -q --disable-pip-version-check -r requirements-pwn.txt
 
-command -v one_gadget >/dev/null 2>&1 || { gem install --no-document one_gadget >/dev/null 2>&1 || warn "one_gadget 설치 실패"; }
+if ! command -v one_gadget >/dev/null 2>&1; then
+  if gem install --no-document --user-install one_gadget >/tmp/gem.log 2>&1; then
+    gem_bin="$(ruby -e 'print Gem.user_dir')/bin"
+    [ -x "$gem_bin/one_gadget" ] && ln -sf "$gem_bin/one_gadget" "$BIN/one_gadget"
+  else
+    warn "one_gadget 설치 실패"; tail -3 /tmp/gem.log | sed 's/^/    /' >&2
+  fi
+fi
 
 # gdb 플러그인: GEF(단일 파일) + pwndbg(기본 설치, INSTALL_PWNDBG=0 으로 끔)
 if [ ! -f "$BIN/gef.py" ]; then
@@ -61,25 +68,33 @@ fi
 
 install_pwndbg() {
   [ "${INSTALL_PWNDBG:-1}" = "1" ] || { log "pwndbg: 건너뜀"; return 0; }
-  local dir="$TOOLS/pwndbg"
-  if [ ! -d "$dir/.git" ]; then
-    git clone -q --depth 1 https://github.com/pwndbg/pwndbg "$dir" \
-      || { warn "pwndbg clone 실패"; return 0; }
+  local ver="2026.10.28" dir="$TOOLS/pwndbg-portable" tmp
+  if [ -x "$dir/pwndbg/bin/pwndbg" ]; then
+    ln -sf "$dir/pwndbg/bin/pwndbg" "$BIN/pwndbg"
+    log "pwndbg: 캐시 사용"
+    return 0
   fi
-  # venv 를 캐시 안($TOOLS)에 두어 다음 실행에서 재사용
-  if PWNDBG_VENV_PATH="$TOOLS/pwndbg-venv" timeout 240 bash -c "cd '$dir' && ./setup.sh" \
-      >/tmp/pwndbg.log 2>&1; then
-    log "pwndbg 준비 완료"
+  tmp="$(mktemp -d)"
+  log "pwndbg ${ver} portable 설치"
+  if curl -fsSL --retry 2 --max-time 300 \
+      "https://github.com/pwndbg/pwndbg/releases/download/${ver}/pwndbg_${ver}_x86_64-portable.tar.xz" \
+      -o "$tmp/p.tar.xz"; then
+    mkdir -p "$dir"
+    if tar -xJf "$tmp/p.tar.xz" -C "$dir"; then
+      ln -sf "$dir/pwndbg/bin/pwndbg" "$BIN/pwndbg"
+    else
+      warn "pwndbg 압축 해제 실패"
+    fi
   else
-    warn "pwndbg setup 실패 (계속 진행)"
-    tail -3 /tmp/pwndbg.log | sed 's/^/    /' >&2
+    warn "pwndbg 다운로드 실패"
   fi
+  rm -rf "$tmp"
 }
 install_pwndbg
 
 log "버전 확인"
 python3 -c "import importlib.metadata as m; print('pwntools', m.version('pwntools'))" || warn "pwntools import 실패"
-for c in ROPgadget checksec one_gadget gef.py; do
+for c in ROPgadget checksec one_gadget pwndbg gef.py; do
   if [ "$c" = "gef.py" ]; then
     [ -f "$BIN/gef.py" ] && echo "  ok   gef.py" || warn "gef.py 없음"
   else

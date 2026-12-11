@@ -50,8 +50,7 @@ rop_out = subprocess.run(["ROPgadget", "--binary", "/bin/ls", "--only", "pop|ret
 check("ROPgadget /bin/ls", "0x" in rop_out)
 
 check("gef.py", os.path.isfile(f"{TOOLS}/bin/gef.py"))
-check("pwndbg 소스", os.path.isdir(f"{TOOLS}/pwndbg/.git"))
-check("pwndbg venv", os.path.isdir(f"{TOOLS}/pwndbg-venv") or os.path.isdir(f"{HOME}/.pwndbg"))
+check("pwndbg", bool(shutil.which("pwndbg")), run(["pwndbg", "--version"])[:60])
 
 print("result:", "OK" if ok else "FAIL")
 sys.exit(0 if ok else 1)
