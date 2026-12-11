@@ -1,0 +1,52 @@
+name: warm
+
+# 하루 1회 툴체인 캐시를 데워둡니다 (액션 캐시는 7일 미사용 시 삭제됨).
+# 대회 전날/당일 아침에 수동 실행해도 됩니다: gh workflow run warm.yml
+on:
+  schedule:
+    - cron: '0 15 * * *' # 00:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rev:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      GHIDRA: 'true'
+      GH_TOKEN: ${{ github.token }}
+      CTF_SKIP_APT: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.ctf-venv
+            ~/.ctf-tools
+          key: ctf-rev-ubuntu-24.04-${{ hashFiles('tools/versions.env', 'requirements-rev.txt') }}
+          restore-keys: |
+            ctf-rev-ubuntu-24.04-
+      - run: bash scripts/setup-rev.sh
+      - run: bash scripts/rev-smoke.sh
+
+  pwn:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.ctf-pwn-venv
+            ~/.ctf-tools
+          key: ctf-pwn-ubuntu-22.04-${{ hashFiles('requirements-pwn.txt') }}
+          restore-keys: |
+            ctf-pwn-ubuntu-22.04-
+      - run: bash scripts/setup-pwn.sh
+      - run: python3 -c "import pwn; print('pwntools', pwn.__version__)"

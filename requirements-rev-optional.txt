@@ -1,0 +1,4 @@
+# rev 프로필 선택 패키지 (실패해도 경고만)
+triton-library
+qiling
+manticore

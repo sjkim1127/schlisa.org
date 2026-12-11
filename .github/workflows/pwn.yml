@@ -1,0 +1,106 @@
+name: pwn
+
+# pwn 특화 러너 — 러너 glibc 버전으로 원격 libc 매칭
+#   22.04 → glibc 2.35 / 24.04 → glibc 2.39
+#   ./ctf pwn pwn/exp.py --os ubuntu-22.04
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: '익스플로잇 스크립트 (repo 상대경로)'
+        required: true
+        type: string
+      args:
+        description: '스크립트 인자 (예: "HOST 1337")'
+        type: string
+        default: ''
+      runner:
+        description: 'Runner (glibc 매칭)'
+        type: choice
+        options: [ubuntu-22.04, ubuntu-24.04]
+        default: ubuntu-22.04
+      apt:
+        description: '추가 apt 패키지'
+        type: string
+        default: ''
+      pip:
+        description: '추가 pip 패키지'
+        type: string
+        default: ''
+      artifacts:
+        description: '업로드할 경로'
+        type: string
+        default: 'out'
+      timeout_minutes:
+        description: '실행 타임아웃(분)'
+        type: string
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  pwn:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    env:
+      PYTHONUNBUFFERED: '1'
+      TERM: dumb
+      PWNLIB_NOTERM: '1'
+      CTFD_TOKEN: ${{ secrets.CTFD_TOKEN }}
+      IN_SCRIPT: ${{ inputs.script }}
+      IN_ARGS: ${{ inputs.args }}
+      IN_APT: ${{ inputs.apt }}
+      IN_PIP: ${{ inputs.pip }}
+      IN_TIMEOUT: ${{ inputs.timeout_minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache pwn toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.ctf-pwn-venv
+            ~/.ctf-tools
+          key: ctf-pwn-${{ inputs.runner }}-${{ hashFiles('requirements-pwn.txt') }}
+          restore-keys: |
+            ctf-pwn-${{ inputs.runner }}-
+
+      - name: Setup pwn toolchain
+        shell: bash
+        run: bash scripts/setup-pwn.sh
+
+      - name: Extra apt packages
+        if: inputs.apt != ''
+        shell: bash
+        run: sudo apt-get install -y -qq $IN_APT
+
+      - name: Extra pip packages
+        if: inputs.pip != ''
+        shell: bash
+        run: python3 -m pip install -q $IN_PIP
+
+      - name: Prepare out/
+        shell: bash
+        run: mkdir -p out
+
+      - name: Run exploit
+        shell: bash
+        run: |
+          set -o pipefail
+          chmod +x "$IN_SCRIPT" 2>/dev/null || true
+          if [ -n "$IN_ARGS" ]; then
+            timeout "${IN_TIMEOUT}m" python3 "$IN_SCRIPT" $IN_ARGS 2>&1 | tee out/run.log
+          else
+            timeout "${IN_TIMEOUT}m" python3 "$IN_SCRIPT" 2>&1 | tee out/run.log
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pwn-${{ github.run_id }}
+          path: ${{ inputs.artifacts }}
+          if-no-files-found: warn
+          retention-days: 7

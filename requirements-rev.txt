@@ -1,0 +1,11 @@
+# rev 프로필 필수 패키지 (실패하면 job 실패)
+angr
+z3-solver
+unicorn
+capstone
+keystone-engine
+pwntools
+ropper
+pyelftools
+r2pipe
+requests

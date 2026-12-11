@@ -1,0 +1,112 @@
+name: run
+
+# 범용 실행 러너
+#   gh workflow run run.yml -f runner=ubuntu-latest -f script=scripts/hello.sh
+#   ./ctf run scripts/hello.sh
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Runner OS'
+        type: choice
+        options: [ubuntu-latest, windows-latest, macos-latest]
+        default: ubuntu-latest
+      script:
+        description: '실행할 스크립트 (repo 상대경로). 예: scripts/hello.sh'
+        type: string
+        default: ''
+      command:
+        description: '인라인 명령 (script 가 비었을 때만 사용)'
+        type: string
+        default: ''
+      apt:
+        description: '추가 apt 패키지 (ubuntu 전용, 공백 구분)'
+        type: string
+        default: ''
+      pip:
+        description: '추가 pip 패키지 (공백 구분)'
+        type: string
+        default: ''
+      artifacts:
+        description: '업로드할 경로'
+        type: string
+        default: 'out'
+      timeout_minutes:
+        description: '스크립트 실행 타임아웃(분)'
+        type: string
+        default: '30'
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    env:
+      PYTHONUNBUFFERED: '1'
+      TERM: dumb
+      CTFD_TOKEN: ${{ secrets.CTFD_TOKEN }}
+      IN_SCRIPT: ${{ inputs.script }}
+      IN_COMMAND: ${{ inputs.command }}
+      IN_APT: ${{ inputs.apt }}
+      IN_PIP: ${{ inputs.pip }}
+      IN_TIMEOUT: ${{ inputs.timeout_minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup (ubuntu)
+        if: startsWith(inputs.runner, 'ubuntu')
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq file unzip jq netcat-openbsd >/dev/null
+          if [ -n "$IN_APT" ]; then
+            sudo apt-get install -y -qq $IN_APT
+          fi
+
+      - name: Setup (pip)
+        if: inputs.pip != ''
+        shell: bash
+        run: python3 -m pip install --quiet $IN_PIP
+
+      - name: Prepare out/
+        shell: bash
+        run: mkdir -p out
+
+      - name: Run
+        shell: bash
+        run: |
+          set -o pipefail
+          PY="$(command -v python3 || command -v python || true)"
+
+          if [ -n "$IN_SCRIPT" ]; then
+            chmod +x "$IN_SCRIPT" 2>/dev/null || true
+            case "$IN_SCRIPT" in
+              *.py) CMD="$PY $IN_SCRIPT" ;;
+              *)    CMD="bash $IN_SCRIPT" ;;
+            esac
+          elif [ -n "$IN_COMMAND" ]; then
+            CMD="$IN_COMMAND"
+          else
+            echo "::error::script 또는 command 입력이 필요합니다"
+            exit 1
+          fi
+
+          echo "+ $CMD"
+          # macOS 러너에는 GNU timeout 이 없다
+          if command -v timeout >/dev/null 2>&1; then
+            timeout "${IN_TIMEOUT}m" bash -c "$CMD" 2>&1 | tee out/run.log
+          else
+            bash -c "$CMD" 2>&1 | tee out/run.log
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: out-${{ github.run_id }}
+          path: ${{ inputs.artifacts }}
+          if-no-files-found: warn
+          retention-days: 7

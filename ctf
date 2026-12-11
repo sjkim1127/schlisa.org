@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# ./ctf — GitHub Actions 를 원격 CTF 작업대로 쓰는 CLI
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+die()  { printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
+say()  { printf '\033[1;34m▸\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m!\033[0m %s\n' "$*" >&2; }
+
+usage() {
+  cat <<'EOF'
+usage:
+  ./ctf run  <script | --cmd "CMD"> [opts]   범용 러너 (ubuntu/windows/macos)
+  ./ctf pwn  <script.py>            [opts]   pwn 특화 (pwntools, glibc 매칭)
+  ./ctf rev  <script | --cmd "CMD"> [opts]   angr/kuna/fission/ghidra 툴박스
+  ./ctf pull [run-id]                       아티팩트 내려받기 (기본: 최근)
+  ./ctf logs [run-id]                       로그 보기 (기본: 최근)
+  ./ctf ls                                  최근 실행 목록
+  ./ctf ctfd <args...>                      CTFd API (scripts/ctfd.sh)
+
+공통 옵션:
+  --os <runner>       ubuntu-latest | ubuntu-22.04 | ubuntu-24.04 |
+                      windows-latest | macos-latest
+  --apt "pkgs"        추가 apt 패키지
+  --pip "pkgs"        추가 pip 패키지
+  --timeout <min>     실행 타임아웃 (run=30, pwn=60, rev=60)
+  --artifacts <path>  업로드 경로 (기본 out)
+  --no-push           로컬 변경 커밋/푸시 생략
+  --no-wait           실행만 걸고 종료
+
+rev:  --ghidra | --no-ghidra
+pwn:  --args "..."
+
+예:
+  ./ctf run scripts/hello.sh
+  ./ctf run --cmd "uname -a" --os windows-latest
+  ./ctf rev --cmd "kuna decompile ./out/chall main"
+  ./ctf pwn pwn/exp.py --os ubuntu-22.04
+EOF
+}
+
+need_gh() {
+  command -v gh >/dev/null 2>&1 || die "gh CLI 필요: brew install gh"
+  gh auth status >/dev/null 2>&1 || die "gh 인증 필요: gh auth login"
+}
+
+repo_slug() { gh repo view --json nameWithOwner --jq .nameWithOwner; }
+
+pull() {
+  local id="${1:-}"
+  if [ -z "$id" ]; then
+    id="$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+  fi
+  [ "$id" != "0" ] && [ -n "$id" ] || die "실행 기록이 없습니다"
+  local dir="out/$id"
+  mkdir -p "$dir"
+  if gh run download "$id" -D "$dir" >/dev/null 2>&1; then
+    say "아티팩트 → $dir"
+    find "$dir" -maxdepth 3 -type f | sed 's/^/  /' | head -40 || true
+  else
+    warn "아티팩트 없음 (또는 만료)"
+  fi
+}
+
+show_logs() {
+  local id="${1:-}"
+  if [ -z "$id" ]; then
+    id="$(gh run list --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+  fi
+  [ "$id" != "0" ] && [ -n "$id" ] || die "실행 기록이 없습니다"
+  gh run view "$id" --log | tail -n 200
+}
+
+dispatch() { # $1=workflow, rest=gh -f 인자
+  local wf="$1"; shift
+  local branch before cur id="" i
+  branch="$(git rev-parse --abbrev-ref HEAD)"
+  before="$(gh run list -w "$wf" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+  gh workflow run "$wf" --ref "$branch" "$@" >/dev/null || die "워크플로 실행 실패"
+  for i in $(seq 1 30); do
+    sleep 2
+    cur="$(gh run list -w "$wf" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
+    if [ "$cur" != "$before" ] && [ "$cur" != "0" ]; then id="$cur"; break; fi
+  done
+  [ -n "$id" ] || die "새 실행을 찾지 못했습니다 (gh run list -w $wf 확인)"
+  echo "$id"
+}
+
+mode="${1:-}"
+case "$mode" in
+  run|pwn|rev) shift ;;
+  pull)  shift; pull "${1:-}"; exit 0 ;;
+  logs)  shift; show_logs "${1:-}"; exit 0 ;;
+  ls)    shift; gh run list --limit 10; exit 0 ;;
+  ctfd)  shift; exec "$ROOT/scripts/ctfd.sh" "$@" ;;
+  ""|-h|--help|help) usage; exit 0 ;;
+  *) die "알 수 없는 명령: $mode (./ctf --help)" ;;
+esac
+
+script=""; inline=""; args=""; os=""; apt=""; pip=""; tmo=""; arts="out"
+ghidra="true"; wait=1; NO_PUSH=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --os)        os="$2"; shift 2 ;;
+    --apt)       apt="$2"; shift 2 ;;
+    --pip)       pip="$2"; shift 2 ;;
+    --args)      args="$2"; shift 2 ;;
+    --timeout)   tmo="$2"; shift 2 ;;
+    --artifacts) arts="$2"; shift 2 ;;
+    --cmd|--command) inline="$2"; shift 2 ;;
+    --ghidra)    ghidra="true"; shift ;;
+    --no-ghidra) ghidra="false"; shift ;;
+    --no-push)   NO_PUSH=1; shift ;;
+    --no-wait)   wait=0; shift ;;
+    -h|--help)   usage; exit 0 ;;
+    --)          shift; break ;;
+    -*)          die "알 수 없는 옵션: $1" ;;
+    *)           if [ -z "$script" ]; then script="$1"; shift; else die "스크립트는 하나만"; fi ;;
+  esac
+done
+
+case "$mode" in
+  run) wf="run.yml"; os="${os:-ubuntu-latest}"; tmo="${tmo:-30}" ;;
+  pwn) wf="pwn.yml"; os="${os:-ubuntu-22.04}"; tmo="${tmo:-60}" ;;
+  rev) wf="rev.yml"; os="${os:-ubuntu-24.04}"; tmo="${tmo:-60}" ;;
+esac
+
+[ -n "$script" ] || [ -n "$inline" ] || die "스크립트 경로 또는 --cmd 가 필요합니다"
+if [ -n "$script" ] && [ -n "$inline" ]; then die "스크립트와 --cmd 중 하나만 쓰세요"; fi
+if [ "$mode" = "pwn" ] && [ -z "$script" ]; then die "pwn 은 스크립트 경로가 필요합니다"; fi
+
+need_gh
+
+# 실행 전 동기화 (워크플로는 원격 ref 를 체크아웃함)
+if [ "$NO_PUSH" = "1" ]; then
+  warn "--no-push: 원격에 이미 올라간 상태만 반영됩니다"
+else
+  if [ -n "$(git status --porcelain)" ]; then
+    say "변경사항 커밋/푸시"
+    git add -A
+    git commit -qm "ctf: ${script:-$mode inline} $(date +%H:%M:%S)" || true
+  fi
+  branch="$(git rev-parse --abbrev-ref HEAD)"
+  git push -q origin "HEAD:refs/heads/$branch" || die "git push 실패"
+fi
+
+f=()
+f+=(-f "script=$script")
+if [ "$mode" = "run" ]; then f+=(-f "command=$inline"); fi
+f+=(-f "runner=$os" -f "artifacts=$arts" -f "timeout_minutes=$tmo")
+if [ -n "$apt" ]; then f+=(-f "apt=$apt"); fi
+if [ -n "$pip" ]; then f+=(-f "pip=$pip"); fi
+if [ "$mode" = "pwn" ]; then f+=(-f "args=$args"); fi
+if [ "$mode" = "rev" ]; then f+=(-f "with_ghidra=$ghidra"); fi
+
+id="$(dispatch "$wf" "${f[@]}")"
+say "run #$id  https://github.com/$(repo_slug)/actions/runs/$id"
+
+if [ "$wait" = "0" ]; then
+  say "--no-wait: './ctf logs $id' 로 확인"
+  exit 0
+fi
+
+if gh run watch "$id" --interval 5 --exit-status >/dev/null 2>&1; then
+  say "성공"
+else
+  warn "실패/취소 — ./ctf logs $id"
+fi
+pull "$id"

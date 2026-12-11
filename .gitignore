@@ -1,0 +1,17 @@
+# 실행 산출물 / 다운로드
+out/
+challenges/*
+!challenges/.gitkeep
+
+# 비밀값
+.env
+.env.*
+*.token
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# os
+.DS_Store

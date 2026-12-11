@@ -1,0 +1,125 @@
+name: rev
+
+# angr / kuna / fission / ghidra 툴박스 러너 (캐시 사용)
+#   ./ctf rev --cmd "kuna decompile ./out/chall main"
+#   ./ctf rev rev/angr_template.py
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: '실행할 스크립트 (repo 상대경로). 비우면 command 사용'
+        type: string
+        default: ''
+      command:
+        description: '인라인 명령 (script 가 비었을 때)'
+        type: string
+        default: ''
+      args:
+        description: '스크립트 인자'
+        type: string
+        default: ''
+      runner:
+        description: 'Runner'
+        type: choice
+        options: [ubuntu-24.04, ubuntu-22.04]
+        default: ubuntu-24.04
+      with_ghidra:
+        description: 'Ghidra headless 포함 (최초 1회 ~450MB)'
+        type: boolean
+        default: true
+      apt:
+        description: '추가 apt 패키지'
+        type: string
+        default: ''
+      pip:
+        description: '추가 pip 패키지'
+        type: string
+        default: ''
+      artifacts:
+        description: '업로드할 경로'
+        type: string
+        default: 'out'
+      timeout_minutes:
+        description: '실행 타임아웃(분)'
+        type: string
+        default: '60'
+
+permissions:
+  contents: read
+
+jobs:
+  rev:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 350
+    env:
+      PYTHONUNBUFFERED: '1'
+      TERM: dumb
+      PWNLIB_NOTERM: '1'
+      CTFD_TOKEN: ${{ secrets.CTFD_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+      GHIDRA: ${{ inputs.with_ghidra }}
+      IN_SCRIPT: ${{ inputs.script }}
+      IN_COMMAND: ${{ inputs.command }}
+      IN_ARGS: ${{ inputs.args }}
+      IN_APT: ${{ inputs.apt }}
+      IN_PIP: ${{ inputs.pip }}
+      IN_TIMEOUT: ${{ inputs.timeout_minutes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache rev toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.ctf-venv
+            ~/.ctf-tools
+          key: ctf-rev-${{ inputs.runner }}-${{ hashFiles('tools/versions.env', 'requirements-rev.txt') }}
+          restore-keys: |
+            ctf-rev-${{ inputs.runner }}-
+
+      - name: Setup rev toolchain
+        shell: bash
+        run: bash scripts/setup-rev.sh
+
+      - name: Extra apt packages
+        if: inputs.apt != ''
+        shell: bash
+        run: sudo apt-get install -y -qq $IN_APT
+
+      - name: Extra pip packages
+        if: inputs.pip != ''
+        shell: bash
+        run: python3 -m pip install -q $IN_PIP
+
+      - name: Prepare out/
+        shell: bash
+        run: mkdir -p out
+
+      - name: Run
+        shell: bash
+        run: |
+          set -o pipefail
+          if [ -n "$IN_SCRIPT" ]; then
+            chmod +x "$IN_SCRIPT" 2>/dev/null || true
+            case "$IN_SCRIPT" in
+              *.py) CMD=(python3 "$IN_SCRIPT") ;;
+              *)    CMD=(bash "$IN_SCRIPT") ;;
+            esac
+            if [ -n "$IN_ARGS" ]; then CMD+=($IN_ARGS); fi
+          elif [ -n "$IN_COMMAND" ]; then
+            CMD=(bash -c "$IN_COMMAND")
+          else
+            echo "::error::script 또는 command 입력이 필요합니다"; exit 1
+          fi
+          echo "+ ${CMD[*]}"
+          timeout "${IN_TIMEOUT}m" "${CMD[@]}" 2>&1 | tee out/run.log
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rev-${{ github.run_id }}
+          path: ${{ inputs.artifacts }}
+          if-no-files-found: warn
+          retention-days: 7
