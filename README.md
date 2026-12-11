@@ -49,9 +49,10 @@ gh secret set CTFD_TOKEN          # 프롬프트에 ctfd_... 붙여넣기
 `~/.ctf-venv`, `~/.ctf-tools`, `~/.cache/pip` 세 경로를 `actions/cache` 로 보관합니다.
 캐시 키 = `tools/versions.env` + requirements 해시 → **버전만 고치면 자동 재설치**.
 
-- `warm.yml` 이 매일 00:00 KST 에 캐시를 갱신합니다(7일 미사용 삭제 방지).
-- 대회 전날 밤에 한 번: `gh workflow run warm.yml`
-- 최초 1회는 angr/ghidra 설치로 5~10분, 이후 실행은 20~40초대.
+- `warm.yml` 은 수동(`gh workflow run warm.yml`)으로 캐시를 데웁니다.
+  private 리포 분 한도 때문에 매일 cron 은 꺼 두었습니다(주석에 켜는 법).
+- 대회 전날 밤에 한 번 돌려 두면 당일 실행이 20~40초대로 떨어집니다.
+- 최초 1회는 angr/ghidra 설치로 5~10분 걸립니다.
 
 버전 올리기: `tools/versions.env` 의 `KUNA_VERSION`, `FISSION_VERSION` 수정 후 푸시.
 

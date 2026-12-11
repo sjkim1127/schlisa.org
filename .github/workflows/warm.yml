@@ -3,8 +3,10 @@ name: warm
 # 하루 1회 툴체인 캐시를 데워둡니다 (액션 캐시는 7일 미사용 시 삭제됨).
 # 대회 전날/당일 아침에 수동 실행해도 됩니다: gh workflow run warm.yml
 on:
-  schedule:
-    - cron: '0 15 * * *' # 00:00 KST
+  # private 리포는 월 2,000분 한도라 매일 워밍은 과합니다.
+  # 오래 놀 때만 아래 주석을 풀어 7일 캐시 만료를 막으세요.
+  # schedule:
+  #   - cron: '0 15 * * *' # 00:00 KST
   workflow_dispatch:
 
 permissions:
