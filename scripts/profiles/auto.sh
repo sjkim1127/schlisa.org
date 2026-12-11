@@ -20,7 +20,7 @@ echo "        python-can 의 'virtual' 버스 또는 candump 로그 분석으로
 for c in candump cansend canplayer caringcaribou; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
-for c in unsquashfs jefferson ubi_reader sigrok-cli; do
+for c in unsquashfs jefferson ubireader_extract_files sigrok-cli; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
 python3 -c "import can, cantools, udsoncan; print('  ok   python-can/cantools/udsoncan')" \

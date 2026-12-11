@@ -54,8 +54,8 @@ cargo xtask resources              # CPU/RAM/디스크 + 무거운 프로세스
 | 분야 | 프로필 | 들어가는 것 |
 |---|---|---|
 | Web | `web` | ffuf, gobuster, sqlmap, nikto, whatweb, nmap, php, playwright+chromium, mitmproxy, arjun, jwt_tool |
-| Forensics | `forensics` | tshark, tcpdump, sleuthkit, volatility3, pydicom(DICOM), dissect, oletools, exiftool, steghide, zsteg, binwalk, 7z/unrar, hashcat, john, tesseract, zbar, bulk_extractor, evtxexport, RegRipper(`rip`) |
-| Crypto | `crypto` | gmpy2, fpylll, sympy, pycryptodome, galois, ecdsa, hashpumpy, pari/gp, gmp-ecm, msieve, cvc5, bitwuzla, RsaCtfTool |
+| Forensics | `forensics` | tshark, tcpdump, sleuthkit, volatility3, pydicom(DICOM), dissect, oletools, exiftool, steghide, zsteg, binwalk, 7z/unrar, hashcat, john, tesseract, zbar, evtxexport, RegRipper(`rip`) |
+| Crypto | `crypto` | gmpy2, fpylll, sympy, pycryptodome, galois, ecdsa, hashpumpy, pari/gp, gmp-ecm, cvc5, bitwuzla, RsaCtfTool |
 | Automotive | `auto` | can-utils, python-can, cantools(DBC), canmatrix, udsoncan, doipclient, can-isotp, caringcaribou, sigrok-cli, jefferson, ubi_reader, squashfs-tools |
 | AI | `ai` | torch(CPU), transformers, onnx(rt), fickling, modelscan, netron, openai/anthropic |
 

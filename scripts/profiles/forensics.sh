@@ -7,7 +7,7 @@ log "forensics 프로필"
 apt_install tshark tcpdump sleuthkit foremost testdisk scalpel unrar p7zip-full \
   libimage-exiftool-perl pngcheck imagemagick ffmpeg sox steghide stegseek yara \
   poppler-utils qpdf pcapfix zbar-tools tesseract-ocr gddrescue ewf-tools \
-  hashcat john binwalk upx-ucl bulk-extractor libevtx-utils \
+  hashcat john binwalk upx-ucl libevtx-utils \
   libparse-win32registry-perl
 
 pip_pkgs volatility3 pydicom dissect oletools scapy pyshark numpy scipy \
@@ -39,7 +39,7 @@ fi
 for c in tshark fls icat exiftool steghide zsteg pngcheck 7z unrar hashcat john rip; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
-for c in bulk_extractor evtxexport; do
+for c in evtxexport; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
 python3 -c "import volatility3, pydicom, oletools; print('  ok   volatility3/pydicom/oletools')" \

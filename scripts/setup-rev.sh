@@ -165,7 +165,8 @@ install_ghidra
 
 # ---------------------------------------------------------------- 특수 포맷
 install_jadx() {
-  local dir="$TOOLS/jadx" ver="v1.5.7" tmp
+  local dir="$TOOLS/jadx" ver="v1.5.7"
+  local tmp
   if [ -x "$dir/bin/jadx" ]; then
     ln -sf "$dir/bin/jadx" "$BIN/jadx"
     log "jadx: 캐시 사용"
@@ -190,7 +191,8 @@ install_jadx() {
 }
 
 install_cfr() {
-  local dir="$TOOLS/cfr" jar="$dir/cfr.jar" ver="0.152"
+  local dir="$TOOLS/cfr" ver="0.152"
+  local jar="$dir/cfr.jar"
   if [ -f "$jar" ]; then
     log "cfr: 캐시 사용"
   else
@@ -236,6 +238,7 @@ python3 -c 'import pwn; print("pwntools", pwn.__version__)' 2>/dev/null || pytho
 for m in lief frida floss capa miasm xdis; do
   python3 -c "import $m" 2>/dev/null && echo "  ok   $m" || warn "$m import 실패"
 done
+command -v pyinstxtractor-ng >/dev/null && echo "  ok   pyinstxtractor-ng" || warn "pyinstxtractor-ng 없음"
 command -v kuna        >/dev/null && kuna --version 2>&1 | head -1 || warn "kuna 없음"
 command -v fission_cli >/dev/null && fission_cli --version 2>&1 | head -1 || warn "fission_cli 없음"
 for c in jadx cfr wasm2wat apktool uefitool unsquashfs qemu-arm-static; do

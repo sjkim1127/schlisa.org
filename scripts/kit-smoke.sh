@@ -33,10 +33,11 @@ echo "== 프로필: $PROFILES =="
 
 echo "[base/rev]"
 for c in angr kuna fission_cli r2 gdb objdump readelf qemu-aarch64-static binwalk z3 \
-         jadx cfr wasm2wat apktool unsquashfs frida floss capa strace ltrace checksec; do
+         jadx cfr wasm2wat apktool unsquashfs frida floss capa strace ltrace checksec \
+         pyinstxtractor-ng; do
   check_cli "$c"
 done
-for m in angr lief frida floss capa miasm xdis pyinstxtractor; do check_mod "$m"; done
+for m in angr lief frida floss capa miasm xdis; do check_mod "$m"; done
 
 if has_profile web; then
   echo "[web]"
@@ -53,7 +54,7 @@ fi
 if has_profile forensics; then
   echo "[forensics]"
   for c in tshark tcpdump fls icat exiftool steghide zsteg binwalk hashcat john 7z unrar \
-           rip bulk_extractor evtxexport; do
+           rip evtxexport; do
     check_cli "$c"
   done
   for m in volatility3 pydicom oletools scapy capstone; do check_mod "$m"; done
@@ -63,7 +64,6 @@ if has_profile crypto; then
   echo "[crypto]"
   check_cli gp critical
   check_cli ecm
-  check_cli msieve
   check_cli RsaCtfTool
   for m in gmpy2 fpylll sympy Crypto ecdsa galois cvc5 bitwuzla; do check_mod "$m"; done
 fi
@@ -71,7 +71,7 @@ fi
 if has_profile auto; then
   echo "[auto]"
   for c in candump cansend canplayer; do check_cli "$c" critical; done
-  for c in caringcaribou jefferson ubi_reader sigrok-cli; do check_cli "$c"; done
+  for c in caringcaribou jefferson ubireader_extract_files sigrok-cli; do check_cli "$c"; done
   for m in can cantools canmatrix udsoncan doipclient isotp; do check_mod "$m"; done
 fi
 
