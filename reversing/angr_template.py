@@ -7,7 +7,11 @@
 import sys
 
 import angr
-import claripy
+
+try:  # angr 10+ 는 claripy 를 angr 안으로 합쳤습니다
+    from angr import claripy
+except ImportError:
+    import claripy
 
 BIN = sys.argv[1] if len(sys.argv) > 1 else "./out/chall"
 FIND = int(sys.argv[2], 0) if len(sys.argv) > 2 else None

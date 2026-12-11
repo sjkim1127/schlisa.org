@@ -5,7 +5,7 @@ set -uo pipefail
 echo "== python =="
 python3 -V 2>/dev/null || echo "python3 없음"
 
-for m in angr claripy z3 unicorn capstone pwn ropper; do
+for m in angr angr.claripy z3 unicorn capstone pwn ropper; do
   python3 - "$m" <<'PY' || true
 import importlib, sys
 name = sys.argv[1]
