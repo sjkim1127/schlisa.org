@@ -22,4 +22,4 @@ for c in ffuf gobuster sqlmap nikto whatweb php curl jq; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
 [ -f "$TOOLS/jwt_tool/jwt_tool.py" ] && echo "  ok   jwt_tool"
-python3 -c "import playwright; print('  ok   playwright')" 2>/dev/null || true
+python3 -c "import playwright; print('  ok   playwright')" || warn "playwright import 실패"

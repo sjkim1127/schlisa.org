@@ -15,6 +15,12 @@ pip_pkgs cython cysignals pycryptodome pycryptodomex gmpy2 fpylll sympy ecdsa \
 if clone_tool https://github.com/RsaCtfTool/RsaCtfTool RsaCtfTool; then
   python3 -m pip install -q -r "$TOOLS/RsaCtfTool/requirements.txt" 2>/dev/null \
     || warn "RsaCtfTool requirements 실패"
+  # venv/bin 이 PATH 에 있으므로 래퍼를 만들어 어디서든 RsaCtfTool 로 호출
+  cat > "$VENV/bin/RsaCtfTool" <<EOF
+#!/usr/bin/env bash
+exec python3 "$TOOLS/RsaCtfTool/RsaCtfTool.py" "\$@"
+EOF
+  chmod +x "$VENV/bin/RsaCtfTool"
 fi
 
 echo "  안내: Sage 가 필요하면 -> ./ctf run --cmd \"docker run --rm -v \$PWD:/w -w /w sagemath/sagemath sage solve.sage\""

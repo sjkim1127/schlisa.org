@@ -9,10 +9,16 @@ apt_install can-utils socat python3-serial iproute2
 pip_pkgs python-can cantools canmatrix udsoncan doipclient can-isotp pyserial \
   pandas matplotlib
 
-# caringcaribou (자동차 퍼징/탐색)
-clone_tool https://github.com/CaringCaribou/caringcaribou caringcaribou >/dev/null 2>&1 || true
+# caringcaribou (자동차 퍼징/탐색) — 콘솔 스크립트를 venv 에 설치
+if clone_tool https://github.com/CaringCaribou/caringcaribou caringcaribou; then
+  python3 -m pip install -q "$TOOLS/caringcaribou" >>/tmp/pip.log 2>&1 \
+    || { warn "caringcaribou 설치 실패"; tail -3 /tmp/pip.log | sed 's/^/    /' >&2; }
+fi
 
 echo "  안내: vcan 리스너는 CI 커널에서 modprobe 가 막힐 수 있음"
 echo "        python-can 의 'virtual' 버스 또는 candump 로그 분석으로 대체"
-for c in candump cansend canplayer; do need "$c" && echo "  ok   $c" || warn "$c 없음"; done
-python3 -c "import can, cantools, udsoncan; print('  ok   python-can/cantools/udsoncan')" 2>/dev/null || true
+for c in candump cansend canplayer caringcaribou; do
+  need "$c" && echo "  ok   $c" || warn "$c 없음"
+done
+python3 -c "import can, cantools, udsoncan; print('  ok   python-can/cantools/udsoncan')" \
+  || warn "auto import 실패"

@@ -13,10 +13,21 @@ pip_pkgs volatility3 pydicom dissect oletools scapy pyshark numpy scipy \
   opencv-python-headless pillow matplotlib python-registry python-evtx pytsk3 \
   capstone
 
-# PNG/BMP LSB 스테가노
-gem install --no-document zsteg >/dev/null 2>&1 || warn "zsteg 설치 실패"
+# PNG/BMP LSB 스테가노 (시스템 gem 은 권한 문제로 실패 → user-install 후 $BIN 에 링크)
+if command -v gem >/dev/null 2>&1; then
+  if gem install --no-document --user-install zsteg >>/tmp/gem.log 2>&1; then
+    gem_bin="$(ruby -e 'print Gem.user_dir' 2>/dev/null)/bin"
+    [ -x "$gem_bin/zsteg" ] && ln -sf "$gem_bin/zsteg" "$BIN/zsteg"
+  else
+    warn "zsteg 설치 실패"
+    tail -3 /tmp/gem.log | sed 's/^/    /' >&2
+  fi
+else
+  warn "ruby/gem 없음 — zsteg 생략"
+fi
 
 for c in tshark fls icat exiftool steghide zsteg pngcheck 7z unrar hashcat john; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
-python3 -c "import volatility3, pydicom, oletools; print('  ok   volatility3/pydicom/oletools')" 2>/dev/null || true
+python3 -c "import volatility3, pydicom, oletools; print('  ok   volatility3/pydicom/oletools')" \
+  || warn "forensics import 실패"
