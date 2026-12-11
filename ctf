@@ -22,6 +22,7 @@ usage:
   ./ctf ctfd <args...>                      CTFd API (scripts/ctfd.sh)
   ./ctf doctor                              로컬 도구/인증/시크릿 점검
   ./ctf worktree new|list|rm [name]         에이전트별 작업 트리 분리
+  ./ctf vm status|up|down|ssh|sync|pull|myip  Azure VM (down 으로 반드시 과금 중지)
 
 공통 옵션:
   --os <runner>       ubuntu-latest | ubuntu-22.04 | ubuntu-24.04 |
@@ -100,6 +101,26 @@ case "$mode" in
   logs)  shift; show_logs "${1:-}"; exit 0 ;;
   ls)    shift; gh run list --limit 10; exit 0 ;;
   ctfd)  shift; exec "$ROOT/scripts/ctfd.sh" "$@" ;;
+  vm)
+    shift
+    VM_RG="${CTF_VM_RG:-ctf-vm-eastasia}"; VM_NAME="${CTF_VM_NAME:-ctf-linux}"; VM_HOST="${CTF_VM_HOST:-ctf-vm}"
+    vm_state() { az vm get-instance-view -g "$VM_RG" -n "$VM_NAME" --query "instanceView.statuses[?starts_with(code,'PowerState')].displayStatus | [0]" -o tsv 2>/dev/null; }
+    case "${1:-status}" in
+      status) say "VM: $(vm_state)  ($VM_RG/$VM_NAME)" ;;
+      up)     say "VM 시작"; az vm start -g "$VM_RG" -n "$VM_NAME" -o none && say "$(vm_state)" ;;
+      down)   say "VM deallocate (과금 중지)"; az vm deallocate -g "$VM_RG" -n "$VM_NAME" -o none && say "$(vm_state)" ;;
+      ssh)    shift; exec ssh "$VM_HOST" "$@" ;;
+      sync)   rsync -az --exclude target --exclude out --exclude .git "$ROOT/" "$VM_HOST:~/schlisa.org/" && say "동기화 완료" ;;
+      pull)   shift; mkdir -p out/vm; rsync -az "$VM_HOST:~/schlisa.org/${1:-out}/" "out/vm/" && say "→ out/vm/" ;;
+      myip)
+        ip="$(curl -fsS --max-time 10 https://api.ipify.org)" || die "공인 IP 확인 실패"
+        nsg="$(az network nsg list -g "$VM_RG" --query '[0].name' -o tsv)"
+        az network nsg rule update -g "$VM_RG" --nsg-name "$nsg" -n ssh-from-me --source-address-prefixes "$ip/32" -o none \
+          && say "SSH 허용 IP → $ip" ;;
+      *) die "usage: ./ctf vm status|up|down|ssh|sync|pull|myip" ;;
+    esac
+    exit 0
+    ;;
   worktree)
     shift
     sub="${1:-new}"; name="${2:-}"

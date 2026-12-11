@@ -32,6 +32,11 @@ SYS_PY="$(command -v python3)"
 want_ver="$("$SYS_PY" -c 'import sys;print("%d.%d"%sys.version_info[:2])')"
 have_ver="$("$VENV/bin/python" -c 'import sys;print("%d.%d"%sys.version_info[:2])' 2>/dev/null || true)"
 
+if ! "$SYS_PY" -c 'import ensurepip' >/dev/null 2>&1 && command -v apt-get >/dev/null 2>&1; then
+  sudo apt-get update -qq || true
+  sudo apt-get install -y -qq python3-venv python3-dev python3-pip >/dev/null 2>&1 || warn "python3-venv 설치 실패"
+fi
+
 if [ "$want_ver" != "$have_ver" ]; then
   log "venv 생성/재생성 (python $want_ver)"
   rm -rf "$VENV"
@@ -134,11 +139,11 @@ install_ghidra() {
   tmp="$(mktemp -d)"
   if command -v gh >/dev/null 2>&1; then
     gh release download --repo NationalSecurityAgency/ghidra \
-      --pattern 'ghidra_*_PUBLIC.zip' --dir "$tmp" --clobber >/dev/null 2>&1 && ok=1
+      --pattern 'ghidra_*_PUBLIC_*.zip' --dir "$tmp" --clobber >/dev/null 2>&1 && ok=1
   fi
   if [ "$ok" = 0 ]; then
     url="$(curl -fsSL --max-time 60 https://api.github.com/repos/NationalSecurityAgency/ghidra/releases/latest \
-      | jq -r '[.assets[].browser_download_url | select(test("PUBLIC.zip$"))] | first // empty' 2>/dev/null)" || true
+      | jq -r '[.assets[].browser_download_url | select(test("ghidra_.*_PUBLIC.*\\.zip$"))] | first // empty' 2>/dev/null)" || true
     if [ -n "${url:-}" ] && curl -fsSL --retry 2 --max-time 900 "$url" -o "$tmp/ghidra.zip"; then ok=1; fi
   fi
 
