@@ -75,6 +75,14 @@ scripts/          # Actions 셋업/CTFd 헬퍼
 - 동적 배점. 동점이면 마지막 최초 정답 제출 시각이 빠른 팀이 우선 (퍼스트 블러드 가산점 없음).
 - 위반 시 경고, 문제 점수 무효, 실격, 본선 자격 박탈. 이의 신청은 결과 발표 후 24시간 이내 디스코드.
 
+## 리버싱 디컴파일 도구
+
+- 디컴파일은 **Kuna 또는 Fission** 으로 진행 (Ghidra/IDA 보다 우선).
+- 맥(arm64, `~/.ctf-tools/bin`), Azure VM(x86_64), Actions rev 러너에 모두 설치됨. 정적 분석(디컴파일)은 어디서든 가능.
+- **바이너리 실행**이 필요하면 맥이 아니라 `./ctf rev` (Actions) 또는 `./ctf vm ssh` (Azure VM) 에서.
+- 예: `./ctf rev --cmd "kuna decompile ./out/chall main"`, `fission_cli` 도 같은 환경에서.
+- 의심스러운 바이너리는 로컬에서 실행하지 말고 이 환경에서만 실행 (예선 규칙: 격리 환경 권장).
+
 ## 상태 프로토콜
 
 - 새 문제: `cargo xtask init crypto/gold-rounding` → `.status` 는 `todo`
