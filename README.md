@@ -79,6 +79,19 @@ SageMath 는 1.5GB+ 라 이미지에 넣지 않았습니다.
 
 기호 서버 캐시는 `C:\symbols` 입니다. 대화형 WinDbg 가 필요하면 기존 Windows VM(`fission-windows`)을 쓰세요.
 
+### 퍼징 (VM 전용)
+
+배포받은 **로컬 바이너리**를 AFL++ QEMU 모드로 퍼징합니다(재컴파일 불필요). 문제 서버에는 쓰지 마세요.
+
+```bash
+./ctf vm ssh
+bash scripts/afl-qemu.sh ./chall 600              # stdin 입력, 10분
+SEEDS=seeds bash scripts/afl-qemu.sh ./chall 1800 -- @@   # 파일 입력
+```
+
+크래시는 `out/afl/<이름>/default/crashes/`. 소스가 있으면 `afl-cc` 로 컴파일하면 더 빠릅니다.
+도커 이미지(`aflplusplus/aflplusplus`, 약 11GB)를 VM 에 받아 뒀습니다.
+
 ## 대회 당일 순서
 
 ```bash
