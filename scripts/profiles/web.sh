@@ -7,7 +7,7 @@ log "web 프로필"
 apt_install sqlmap whatweb nikto nmap ffuf gobuster nodejs npm php-cli \
   default-mysql-client postgresql-client redis-tools jq
 
-pip_install requests httpx beautifulsoup4 lxml html5lib pyjwt flask aiohttp \
+pip_pkgs requests httpx beautifulsoup4 lxml html5lib pyjwt flask aiohttp \
   websockets mitmproxy arjun
 
 # 헤드리스 브라우저 (봇 문제, 클라이언트 사이드)

@@ -23,8 +23,21 @@ apt_install() {
 }
 
 pip_install() {
-  python3 -m pip install -q --disable-pip-version-check "$@" 2>/dev/null \
-    || warn "pip 실패: $*"
+  if ! python3 -m pip install -q --disable-pip-version-check "$@" >>/tmp/pip.log 2>&1; then
+    warn "pip 실패: $*"
+    tail -4 /tmp/pip.log | sed 's/^/    /' >&2
+    return 1
+  fi
+}
+
+# 패키지 목록을 하나씩 설치 (하나 깨져도 나머지는 살림)
+pip_pkgs() {
+  local p
+  : >/tmp/pip.log
+  for p in "$@"; do
+    python3 -m pip install -q --disable-pip-version-check "$p" >>/tmp/pip.log 2>&1 \
+      || { warn "pip 실패: $p"; tail -3 /tmp/pip.log | sed 's/^/    /' >&2; }
+  done
 }
 
 clone_tool() { # repo-url name

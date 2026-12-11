@@ -8,7 +8,7 @@ apt_install libgl1 libglib2.0-0
 
 # CPU 전용 torch
 pip_install --index-url https://download.pytorch.org/whl/cpu torch
-pip_install transformers onnx onnxruntime scikit-learn pandas numpy pillow \
+pip_pkgs transformers onnx onnxruntime scikit-learn pandas numpy pillow \
   fickling modelscan netron openai anthropic
 
 for m in torch transformers fickling onnx; do

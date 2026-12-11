@@ -5,9 +5,9 @@ set -uo pipefail
 . "$(dirname "$0")/../lib.sh"
 log "crypto 프로필"
 
-apt_install pari-gp gmp-ecm yafu libgmp-dev libmpfr-dev libmpc-dev python3-dev
+apt_install pari-gp gmp-ecm libgmp-dev libmpfr-dev libmpc-dev python3-dev
 
-pip_install pycryptodome pycryptodomex gmpy2 fpylll sympy ecdsa cryptography \
+pip_pkgs pycryptodome pycryptodomex gmpy2 fpylll sympy ecdsa cryptography \
   hashpumpy galois factordb-python pwntools
 
 # 자동 RSA 공격 모음
@@ -17,5 +17,5 @@ if clone_tool https://github.com/RsaCtfTool/RsaCtfTool RsaCtfTool; then
 fi
 
 echo "  안내: Sage 가 필요하면 -> ./ctf run --cmd \"docker run --rm -v \$PWD:/w -w /w sagemath/sagemath sage solve.sage\""
-for c in gp ecm yafu; do need "$c" && echo "  ok   $c" || warn "$c 없음"; done
+for c in gp ecm; do need "$c" && echo "  ok   $c" || warn "$c 없음"; done
 python3 -c "import gmpy2, fpylll, sympy; print('  ok   gmpy2/fpylll/sympy')" 2>/dev/null || true

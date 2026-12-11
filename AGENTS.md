@@ -1,0 +1,74 @@
+# AGENTS.md — 다중 에이전트 작업 규칙
+
+LISAthon-ADAPT 2026 예선용 리포입니다. 여러 에이전트(Claude/Codex/opencode 등)가 **같은 트리에서 동시에** 작업한다고 가정합니다.
+
+## 공통 인터페이스
+
+```bash
+cargo xtask doctor      # 도구/환경 확인
+cargo xtask init        # 분야 디렉터리 초기화 (.gitkeep)
+cargo xtask inventory   # 파일 목록 + sha256
+cargo xtask status      # 문제별 진행 상황
+cargo xtask verify <분야>/<문제>
+cargo xtask report      # notes/REPORT.md 생성
+cargo xtask resources   # CPU/RAM/디스크 + 무거운 프로세스
+```
+
+명령은 **리포 루트에서** 실행합니다. 다른 cwd 에서는 `cargo xtask` 가 동작하지 않습니다.
+
+## 디렉터리
+
+```
+reversing/ pwnable/ crypto/ web/ forensics/ automotive/ ai/
+notes/
+tools/            # 공용 스크립트
+scripts/          # Actions 셋업/CTFd 헬퍼
+```
+
+문제 하나 = `<분야>/<문제이름>/`
+
+```
+<분야>/<문제이름>/
+├── README.md     # 관찰 / 시도 / 결론
+├── .status       # todo | solving | blocked | solved
+├── files/        # 배포 파일 원본 (수정 금지)
+├── solve.py      # 또는 exploit.py, solve.sage, solve.sh
+├── verify.sh     # 또는 verify.py — 풀이 자체 검증
+└── flag.txt      # 검증된 플래그 (커밋 금지)
+```
+
+## 상태 프로토콜
+
+- 새 문제: `cargo xtask init crypto/gold-rounding` → `.status` 는 `todo`
+- 작업 시작 시 `.status` 를 `solving` 으로, 막히면 `blocked`
+- `flag.txt` 가 생기면 status 가 `solved` 로 계산됨 (파일이 곧 증거)
+- **플래그를 추측으로 solved 처리하지 마세요.**
+
+## 금지
+
+- 대회 플랫폼/스코어보드/문제 서버에 대한 **자동 요청·DoS·무작위 대입 금지**
+- **플래그 자동 제출 금지** — 제출은 사람이 직접
+- `flag.txt`, `out/`, `notes/attachments/` 커밋 금지
+- 다른 에이전트의 문제 디렉터리 삭제/덮어쓰기 금지 (README 는 append)
+
+## 자원 (M4 Pro 24GB)
+
+- 무거운 작업(angr, SMT, qemu, torch, ghidra headless)은 **동시 2개 이하**
+- 큰 연산은 Actions 로: `./ctf rev`, `./ctf pwn`, `./ctf kit`
+- 확인: `cargo xtask resources` — load average, PhysMem, 무거운 프로세스 수
+
+## Actions 사용
+
+```bash
+./ctf doctor                                   # 로컬 도구 점검
+./ctf rev  --cmd "cargo xtask doctor"          # Actions 환경 점검
+./ctf kit  --profiles forensics --cmd "cargo xtask inventory"
+./ctf pwn  pwnable/<문제>/exploit.py --args "HOST PORT"
+```
+
+`./ctf` 는 실행 전에 로컬 변경을 자동 커밋/푸시합니다. 결과는 `./ctf pull`.
+
+## 커밋
+
+- 메시지: `<분야>/<문제>: <한 줄>` (예: `crypto/gold-rounding: 반올림 오차 재현`)
+- 한 커밋 = 한 문제의 한 단계

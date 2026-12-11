@@ -9,7 +9,7 @@ apt_install tshark tcpdump sleuthkit foremost testdisk scalpel unrar p7zip-full 
   poppler-utils qpdf pcapfix zbar-tools tesseract-ocr gddrescue ewf-tools \
   hashcat john binwalk upx-ucl
 
-pip_install volatility3 pydicom dissect oletools scapy pyshark numpy scipy \
+pip_pkgs volatility3 pydicom dissect oletools scapy pyshark numpy scipy \
   opencv-python-headless pillow matplotlib python-registry python-evtx pytsk3 \
   capstone
 

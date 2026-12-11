@@ -65,7 +65,7 @@ case "$cmd" in
     ;;
   dl)
     [ -n "${1:-}" ] || { usage; exit 1; }
-    dir="${2:-challenges/$1}"
+    dir="${2:-notes/attachments/$1}"
     mkdir -p "$dir"
     api GET "/challenges/$1/files" \
       | jq -r '.data[] | [(.name), (.url // empty)] | @tsv' \

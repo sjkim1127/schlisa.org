@@ -20,6 +20,7 @@ usage:
   ./ctf logs [run-id]                       로그 보기 (기본: 최근)
   ./ctf ls                                  최근 실행 목록
   ./ctf ctfd <args...>                      CTFd API (scripts/ctfd.sh)
+  ./ctf doctor                              로컬 도구/인증/시크릿 점검
 
 공통 옵션:
   --os <runner>       ubuntu-latest | ubuntu-22.04 | ubuntu-24.04 |
@@ -97,6 +98,34 @@ case "$mode" in
   logs)  shift; show_logs "${1:-}"; exit 0 ;;
   ls)    shift; gh run list --limit 10; exit 0 ;;
   ctfd)  shift; exec "$ROOT/scripts/ctfd.sh" "$@" ;;
+  doctor)
+    shift
+    echo "== 로컬 =="
+    for c in gh git cargo python3 curl jq; do
+      if command -v "$c" >/dev/null 2>&1; then
+        printf '  ok   %-8s %s\n' "$c" "$(command -v "$c")"
+      else
+        printf '  --   %-8s 없음\n' "$c"
+      fi
+    done
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+      echo "  ok   gh 인증"
+    else
+      echo "  --   gh 인증 필요 (gh auth login)"
+    fi
+    if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+      repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || true)"
+      [ -n "$repo" ] && echo "  repo $repo"
+      if gh secret list 2>/dev/null | grep -q '^CTFD_TOKEN'; then
+        echo "  ok   secret CTFD_TOKEN"
+      else
+        echo "  --   secret CTFD_TOKEN 없음"
+      fi
+      echo "== 최근 실행 =="
+      gh run list --limit 3 2>/dev/null || true
+    fi
+    exit 0
+    ;;
   ""|-h|--help|help) usage; exit 0 ;;
   *) die "알 수 없는 명령: $mode (./ctf --help)" ;;
 esac

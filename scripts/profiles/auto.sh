@@ -6,7 +6,7 @@ log "auto 프로필"
 
 apt_install can-utils socat python3-serial iproute2
 
-pip_install python-can cantools canmatrix udsoncan doipclient isotp pyserial \
+pip_pkgs python-can cantools canmatrix udsoncan doipclient can-isotp pyserial \
   pandas matplotlib
 
 # caringcaribou (자동차 퍼징/탐색)
