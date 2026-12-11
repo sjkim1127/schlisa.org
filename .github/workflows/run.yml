@@ -1,4 +1,5 @@
 name: run
+run-name: "run ${{ inputs.tag }}"
 
 # 범용 실행 러너
 #   gh workflow run run.yml -f runner=ubuntu-latest -f script=scripts/hello.sh
@@ -6,6 +7,14 @@ name: run
 on:
   workflow_dispatch:
     inputs:
+      tag:
+        description: '실행 식별자 (ctf CLI가 자동 지정)'
+        type: string
+        default: ''
+      ctfd:
+        description: 'CTFd 토큰 주입 (문제 파일 실행 시 끄세요)'
+        type: boolean
+        default: false
       runner:
         description: 'Runner OS'
         type: choice
@@ -46,7 +55,7 @@ jobs:
     env:
       PYTHONUNBUFFERED: '1'
       TERM: dumb
-      CTFD_TOKEN: ${{ secrets.CTFD_TOKEN }}
+      CTFD_TOKEN: ${{ inputs.ctfd && secrets.CTFD_TOKEN || '' }}
       IN_SCRIPT: ${{ inputs.script }}
       IN_COMMAND: ${{ inputs.command }}
       IN_APT: ${{ inputs.apt }}

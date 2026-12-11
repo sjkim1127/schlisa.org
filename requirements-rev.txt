@@ -9,3 +9,12 @@ ropper
 pyelftools
 r2pipe
 requests
+
+# 바이너리 포맷/계측/난독화 (P0)
+lief
+frida-tools
+flare-floss
+flare-capa
+miasm
+xdis
+pyinstxtractor-ng

@@ -1,5 +1,7 @@
 pwntools
 ropper
+ROPgadget
+checksec.py
 z3-solver
 capstone
 keystone-engine

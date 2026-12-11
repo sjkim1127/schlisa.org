@@ -28,7 +28,7 @@ jobs:
             ~/.cache/pip
             ~/.ctf-venv
             ~/.ctf-tools
-          key: ctf-rev-ubuntu-24.04-${{ hashFiles('tools/versions.env', 'requirements-rev.txt') }}
+          key: ctf-rev-ubuntu-24.04-${{ hashFiles('tools/versions.env', 'requirements-rev.txt', 'tools/cache-epoch') }}
           restore-keys: |
             ctf-rev-ubuntu-24.04-
       - run: bash scripts/setup-rev.sh
@@ -47,7 +47,7 @@ jobs:
             ~/.cache/pip
             ~/.ctf-pwn-venv
             ~/.ctf-tools
-          key: ctf-pwn-ubuntu-22.04-${{ hashFiles('requirements-pwn.txt') }}
+          key: ctf-pwn-ubuntu-22.04-${{ hashFiles('requirements-pwn.txt', 'tools/cache-epoch') }}
           restore-keys: |
             ctf-pwn-ubuntu-22.04-
       - run: bash scripts/setup-pwn.sh

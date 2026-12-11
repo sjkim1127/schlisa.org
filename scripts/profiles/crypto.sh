@@ -5,11 +5,11 @@ set -uo pipefail
 . "$(dirname "$0")/../lib.sh"
 log "crypto 프로필"
 
-apt_install pari-gp gmp-ecm libgmp-dev libmpfr-dev libmpc-dev python3-dev
+apt_install pari-gp gmp-ecm msieve libgmp-dev libmpfr-dev libmpc-dev python3-dev
 
 # cysignals/cython 을 먼저 넣어야 fpylll import 가 됩니다 (캐시된 venv 에서 누락된 적 있음)
 pip_pkgs cython cysignals pycryptodome pycryptodomex gmpy2 fpylll sympy ecdsa \
-  cryptography hashpumpy galois factordb-python pwntools
+  cryptography hashpumpy galois factordb-python pwntools cvc5 bitwuzla
 
 # 자동 RSA 공격 모음
 if clone_tool https://github.com/RsaCtfTool/RsaCtfTool RsaCtfTool; then
@@ -24,6 +24,10 @@ EOF
 fi
 
 echo "  안내: Sage 가 필요하면 -> ./ctf run --cmd \"docker run --rm -v \$PWD:/w -w /w sagemath/sagemath sage solve.sage\""
-for c in gp ecm; do need "$c" && echo "  ok   $c" || warn "$c 없음"; done
+echo "        CyberChef 는 웹 UI — docker run -p 8080:80 mpepping/cyberchef"
+for c in gp ecm msieve; do need "$c" && echo "  ok   $c" || warn "$c 없음"; done
 python3 -c "import gmpy2, fpylll, sympy; print('  ok   gmpy2/fpylll/sympy')" \
   || warn "gmpy2/fpylll/sympy import 실패"
+for s in cvc5 bitwuzla; do
+  python3 -c "import $s" 2>/dev/null && echo "  ok   $s" || warn "$s 없음"
+done

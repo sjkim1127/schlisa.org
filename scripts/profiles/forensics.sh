@@ -7,7 +7,8 @@ log "forensics 프로필"
 apt_install tshark tcpdump sleuthkit foremost testdisk scalpel unrar p7zip-full \
   libimage-exiftool-perl pngcheck imagemagick ffmpeg sox steghide stegseek yara \
   poppler-utils qpdf pcapfix zbar-tools tesseract-ocr gddrescue ewf-tools \
-  hashcat john binwalk upx-ucl
+  hashcat john binwalk upx-ucl bulk-extractor libevtx-utils \
+  libparse-win32registry-perl
 
 pip_pkgs volatility3 pydicom dissect oletools scapy pyshark numpy scipy \
   opencv-python-headless pillow matplotlib python-registry python-evtx pytsk3 \
@@ -26,7 +27,19 @@ else
   warn "ruby/gem 없음 — zsteg 생략"
 fi
 
-for c in tshark fls icat exiftool steghide zsteg pngcheck 7z unrar hashcat john; do
+# Windows 레지스트리 분석 (RegRipper)
+if clone_tool https://github.com/keydet89/RegRipper3.0 RegRipper3.0; then
+  cat > "$BIN/rip" <<EOF
+#!/usr/bin/env bash
+exec perl "$TOOLS/RegRipper3.0/rip.pl" "\$@"
+EOF
+  chmod +x "$BIN/rip"
+fi
+
+for c in tshark fls icat exiftool steghide zsteg pngcheck 7z unrar hashcat john rip; do
+  need "$c" && echo "  ok   $c" || warn "$c 없음"
+done
+for c in bulk_extractor evtxexport; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
 python3 -c "import volatility3, pydicom, oletools; print('  ok   volatility3/pydicom/oletools')" \

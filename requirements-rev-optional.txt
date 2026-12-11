@@ -2,3 +2,5 @@
 triton-library
 qiling
 manticore
+dnfile
+dncil

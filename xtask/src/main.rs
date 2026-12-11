@@ -43,6 +43,9 @@ fn main() {
         "status" => status(),
         "verify" => verify(rest.first().map(String::as_str)),
         "report" => report(),
+        "triage" => triage(rest),
+        "preflight" => preflight(),
+        "budget" => budget(),
         "resources" => resources(),
         "help" | "-h" | "--help" => {
             help();
@@ -68,6 +71,9 @@ usage: cargo xtask <command>
   status      문제별 진행 상황 (.status, flag.txt)
   verify      로컬 풀이 검증  verify <분야>/<문제>
   report      notes/REPORT.md 생성
+  triage      파일 형식/해시/아키텍처/패킹 힌트
+  preflight   대회 전 환경 종합 점검
+  budget      Actions 캐시 사용량과 최근 실행 시간
   resources   CPU/RAM/디스크 + 무거운 프로세스
 
 분야: {}",
@@ -492,6 +498,298 @@ fn report() -> i32 {
         return 1;
     }
     println!("notes/REPORT.md 갱신 ({solved}/{total} solved, {}개 파일)", files.len());
+    0
+}
+
+// ---------------------------------------------------------------- triage
+
+fn file_desc(path: &Path) -> String {
+    Command::new("file")
+        .arg("-b")
+        .arg(path)
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_else(|| "?".to_string())
+}
+
+fn read_head(path: &Path, n: usize) -> Vec<u8> {
+    use std::io::Read;
+    let mut buf = vec![0u8; n];
+    let Ok(mut f) = fs::File::open(path) else {
+        return Vec::new();
+    };
+    match f.read(&mut buf) {
+        Ok(k) => {
+            buf.truncate(k);
+            buf
+        }
+        Err(_) => Vec::new(),
+    }
+}
+
+fn contains(hay: &[u8], needle: &[u8]) -> bool {
+    !needle.is_empty() && hay.len() >= needle.len() && hay.windows(needle.len()).any(|w| w == needle)
+}
+
+fn triage_hints(path: &Path, head: &[u8], desc: &str) -> Vec<&'static str> {
+    let mut h = Vec::new();
+    let name = path.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+
+    if contains(head, b"UPX!") {
+        h.push("UPX 패킹 → upx -d");
+    }
+    if contains(head, b"PyInstaller") || name.ends_with(".pyc") {
+        h.push("PyInstaller/바이트코드 → pyinstxtractor-ng, xdis");
+    }
+    if contains(head, b"BSJB") {
+        h.push(".NET → ilspycmd / dncil");
+    }
+    if name.ends_with(".apk") || (desc.contains("Zip") && contains(head, b"AndroidManifest")) {
+        h.push("APK → jadx, apktool");
+    }
+    if name.ends_with(".jar") {
+        h.push("Java → cfr");
+    }
+    if head.starts_with(&[0x00u8, 0x61, 0x73, 0x6d]) {
+        h.push("WebAssembly → wasm2wat, wasm-decompile");
+    }
+    if head.len() > 132 && &head[128..132] == b"DICM".as_slice() {
+        h.push("DICOM → pydicom");
+    }
+    if desc.contains("ELF") {
+        if desc.contains("aarch64") || desc.contains("ARM aarch64") {
+            h.push("ELF arm64 → qemu-aarch64-static, gdb-multiarch");
+        } else if desc.contains("ARM") {
+            h.push("ELF arm → qemu-arm-static, gdb-multiarch");
+        } else if desc.contains("MIPS") {
+            h.push("ELF mips → qemu-mips-static");
+        }
+        if desc.contains("statically linked") {
+            h.push("static → angr/ghidra 로 분석");
+        }
+    }
+    if desc.contains("PE32") {
+        h.push("PE → capa, floss, rabin2 -I");
+    }
+    if desc.contains("gzip") || desc.contains("Squashfs") || desc.contains("filesystem") {
+        h.push("펌웨어/이미지 → binwalk -e, unsquashfs");
+    }
+    h
+}
+
+fn triage(args: &[String]) -> i32 {
+    let root = cwd();
+    let with_hash = args.iter().any(|a| a == "-v" || a == "--hash");
+    let mut files: Vec<PathBuf> = args
+        .iter()
+        .filter(|a| !a.starts_with('-'))
+        .map(|a| if Path::new(a).is_absolute() { PathBuf::from(a) } else { root.join(a) })
+        .filter(|p| p.is_file())
+        .collect();
+
+    if files.is_empty() {
+        for cat in CATEGORIES {
+            for dir in challenge_dirs(&root.join(cat)) {
+                walk(&dir.join("files"), &mut files);
+            }
+        }
+    }
+    files.sort();
+    files.dedup();
+
+    if files.is_empty() {
+        println!("분석할 파일이 없습니다 → cargo xtask init <분야>/<문제> 후 files/ 에 배포 파일");
+        return 0;
+    }
+
+    println!("{:<52} {:>10}  {}", "path", "bytes", "type");
+    for file in files.iter().take(200) {
+        let rel = file.strip_prefix(&root).unwrap_or(file);
+        let size = fs::metadata(file).map(|m| m.len()).unwrap_or(0);
+        let desc = file_desc(file);
+        println!("{:<52} {:>10}  {}", rel.display(), size, desc);
+        let head = read_head(file, 256 * 1024);
+        for hint in triage_hints(file, &head, &desc) {
+            println!("    · {hint}");
+        }
+        if with_hash {
+            println!("    sha256 {}", sha256(file));
+        }
+    }
+    if files.len() > 200 {
+        println!("... {}개 중 200개만 표시", files.len());
+    }
+    0
+}
+
+// ---------------------------------------------------------------- preflight
+
+fn preflight() -> i32 {
+    let root = cwd();
+    let mut fail = 0usize;
+    let mut warn = 0usize;
+
+    println!("== preflight: {} ==", root.display());
+
+    let mut check = |label: &str, ok: bool, critical: bool| {
+        if ok {
+            println!("  ok   {label}");
+        } else {
+            println!("  --   {label}");
+            if critical {
+                fail += 1;
+            } else {
+                warn += 1;
+            }
+        }
+    };
+
+    check("리포 루트(Cargo.toml)", root.join("Cargo.toml").is_file(), true);
+    check("AGENTS.md", root.join("AGENTS.md").is_file(), false);
+    for cat in CATEGORIES {
+        check(&format!("{cat}/"), root.join(cat).is_dir(), true);
+    }
+    check(
+        "워크플로 (run/rev/pwn/kit)",
+        ["run", "rev", "pwn", "kit"]
+            .iter()
+            .all(|w| root.join(format!(".github/workflows/{w}.yml")).is_file()),
+        true,
+    );
+    for c in ["git", "gh", "cargo", "python3"] {
+        check(&format!("CLI {c}"), which(c).is_some(), true);
+    }
+    for c in ["jq", "file", "sha256sum", "shasum", "docker"] {
+        check(&format!("CLI {c} (선택)"), which(c).is_some(), false);
+    }
+
+    let gh_auth = Command::new("gh")
+        .args(["auth", "status"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    check("gh 인증", gh_auth, true);
+    if gh_auth {
+        let secret = run("gh", &["secret", "list"]);
+        check("secret CTFD_TOKEN", secret.lines().any(|l| l.starts_with("CTFD_TOKEN")), false);
+    }
+
+    let dirty = !run("git", &["status", "--porcelain"]).is_empty();
+    check("git 작업 트리 깨끗함", !dirty, false);
+
+    println!();
+    if fail > 0 {
+        println!("실패 {fail}개 / 경고 {warn}개 — 필수 항목을 먼저 고치세요");
+        1
+    } else {
+        println!("필수 OK / 경고 {warn}개");
+        0
+    }
+}
+
+// ---------------------------------------------------------------- budget
+
+fn budget() -> i32 {
+    let gh_auth = Command::new("gh")
+        .args(["auth", "status"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+    if !gh_auth {
+        println!("gh 인증이 필요합니다 (gh auth login)");
+        return 1;
+    }
+    let slug = run("gh", &["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
+    if slug.is_empty() {
+        println!("리포를 찾지 못했습니다");
+        return 1;
+    }
+
+    println!("== Actions 사용량 ({slug}) ==");
+    let usage = format!("repos/{slug}/actions/cache/usage");
+    let bytes = run("gh", &["api", usage.as_str(), "--jq", ".active_caches_size_in_bytes"])
+        .parse::<u64>()
+        .unwrap_or(0);
+    let count = run("gh", &["api", usage.as_str(), "--jq", ".active_caches_count"])
+        .parse::<u64>()
+        .unwrap_or(0);
+    let mib = bytes / 1048576;
+    println!("  캐시 {count}개  {mib} MiB / 10240 MiB");
+    if mib > 8500 {
+        println!("  ! 캐시가 10GB 한도에 근접했습니다 — gh cache delete 로 오래된 키 정리");
+    }
+    let keys = run(
+        "gh",
+        &[
+            "cache",
+            "list",
+            "--limit",
+            "8",
+            "--json",
+            "key,sizeInBytes",
+            "--jq",
+            r#".[] | "\(.sizeInBytes/1048576|floor) MiB  \(.key)""#,
+        ],
+    );
+    for line in keys.lines() {
+        println!("    {line}");
+    }
+
+    println!("\n== 최근 실행 (최대 50개) ==");
+    let secs = run(
+        "gh",
+        &[
+            "run",
+            "list",
+            "--limit",
+            "50",
+            "--json",
+            "status,createdAt,updatedAt",
+            "--jq",
+            r#"[.[] | select(.status=="completed") | ((.updatedAt|fromdateiso8601)-(.createdAt|fromdateiso8601))] | add // 0"#,
+        ],
+    )
+    .parse::<u64>()
+    .unwrap_or(0);
+    let runs = run(
+        "gh",
+        &[
+            "run",
+            "list",
+            "--limit",
+            "50",
+            "--json",
+            "status",
+            "--jq",
+            r#"[.[] | select(.status=="completed")] | length"#,
+        ],
+    )
+    .parse::<u64>()
+    .unwrap_or(0);
+    println!("  완료 {runs}개, 합계 {}분 (대략)", secs / 60);
+    let per = run(
+        "gh",
+        &[
+            "run",
+            "list",
+            "--limit",
+            "50",
+            "--json",
+            "name",
+            "--jq",
+            r#"group_by(.name) | map("\(.[0].name): \(length)") | .[]"#,
+        ],
+    );
+    for line in per.lines() {
+        println!("    {line}");
+    }
+    println!("\n  private 리포 월 2,000분 — 대회 전 캐시 히트면 실행당 1~2분");
     0
 }
 

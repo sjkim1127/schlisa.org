@@ -23,8 +23,11 @@ cargo xtask doctor                 # 도구/환경 확인
 cargo xtask init crypto/gold-rounding
 cargo xtask status
 cargo xtask inventory
+cargo xtask triage                 # 형식/아키텍처/패킹 힌트 (+ -v 해시)
 cargo xtask verify crypto/gold-rounding
 cargo xtask report                 # notes/REPORT.md
+cargo xtask preflight              # 대회 전 종합 점검
+cargo xtask budget                 # 캐시 사용량 + 최근 실행 시간
 cargo xtask resources              # CPU/RAM/디스크 + 무거운 프로세스
 ```
 
@@ -51,10 +54,14 @@ cargo xtask resources              # CPU/RAM/디스크 + 무거운 프로세스
 | 분야 | 프로필 | 들어가는 것 |
 |---|---|---|
 | Web | `web` | ffuf, gobuster, sqlmap, nikto, whatweb, nmap, php, playwright+chromium, mitmproxy, arjun, jwt_tool |
-| Forensics | `forensics` | tshark, tcpdump, sleuthkit, volatility3, pydicom(DICOM), dissect, oletools, exiftool, steghide, zsteg, binwalk, 7z/unrar, hashcat, john, tesseract, zbar |
-| Crypto | `crypto` | gmpy2, fpylll, sympy, pycryptodome, galois, ecdsa, hashpumpy, pari/gp, gmp-ecm, RsaCtfTool |
-| Automotive | `auto` | can-utils, python-can, cantools(DBC), canmatrix, udsoncan, doipclient, can-isotp, caringcaribou |
+| Forensics | `forensics` | tshark, tcpdump, sleuthkit, volatility3, pydicom(DICOM), dissect, oletools, exiftool, steghide, zsteg, binwalk, 7z/unrar, hashcat, john, tesseract, zbar, bulk_extractor, evtxexport, RegRipper(`rip`) |
+| Crypto | `crypto` | gmpy2, fpylll, sympy, pycryptodome, galois, ecdsa, hashpumpy, pari/gp, gmp-ecm, msieve, cvc5, bitwuzla, RsaCtfTool |
+| Automotive | `auto` | can-utils, python-can, cantools(DBC), canmatrix, udsoncan, doipclient, can-isotp, caringcaribou, sigrok-cli, jefferson, ubi_reader, squashfs-tools |
 | AI | `ai` | torch(CPU), transformers, onnx(rt), fickling, modelscan, netron, openai/anthropic |
+
+rev 베이스(`./ctf rev`, `./ctf kit` 공통)에는 angr, z3, kuna, fission, ghidra, radare2, qemu-user,
+**LIEF, Frida, FLOSS, capa, Miasm, Triton(선택), xdis, pyinstxtractor-ng, JADX, CFR, ILSpy(`ilspycmd`), WABT, apktool, UEFITool, squashfs-tools, qemu-system-arm** 이 들어갑니다.
+pwn 러너에는 **pwndbg, GEF, ROPgadget, checksec, strace/ltrace** 가 추가됩니다.
 
 SageMath 는 1.5GB+ 라 이미지에 넣지 않았습니다.
 
@@ -95,14 +102,29 @@ gh secret set CTFD_TOKEN          # ctfd_... (프롬프트에 붙여넣기)
 `./ctf` 는 실행 전에 로컬 변경을 자동 커밋/푸시합니다(`--no-push` 로 끔).
 결과 회수는 `./ctf pull`, 실패 로그는 `./ctf logs`, 목록은 `./ctf ls`.
 
+## 다중 에이전트
+
+에이전트마다 worktree 를 분리하면 커밋이 섞이지 않습니다.
+
+```bash
+./ctf worktree new claude     # ../schlisa.org-claude (branch wt/claude)
+./ctf worktree list
+./ctf worktree rm ../schlisa.org-claude
+```
+
+- 실행 ID 는 `run-name` 에 찍히는 고유 태그로 찾으므로, 동시 실행해도 서로의 런을 잡지 않습니다.
+- `--no-push` 는 원격 상태만 쓰겠다는 뜻(로컬 커밋 생략).
+
 ## 캐시
 
 `~/.ctf-venv`, `~/.ctf-tools`, `~/.cache/pip` 를 `actions/cache` 로 보관합니다.
-키 = `tools/versions.env` + requirements 해시 → 버전만 고치면 자동 재설치.
+키 = `tools/versions.env` + requirements + **`tools/cache-epoch`** 해시.
 
+- 설치 스크립트를 크게 바꿨는데 캐시가 낡았다면 `tools/cache-epoch` 값을 올리세요 (`1` → `2`).
 - `warm.yml` 은 수동 실행: `gh workflow run warm.yml`
 - private 리포 분 한도 때문에 cron 은 꺼 둠
 - 캐시 히트 시 잡 준비 1분 내외, 미스면 5~10분
+- 사용량 확인: `cargo xtask budget`
 
 ## CTFd
 
@@ -113,7 +135,12 @@ export CTFD_TOKEN='ctfd_...'
 ./scripts/ctfd.sh submit 5 'LISATHON{...}'
 ```
 
-Actions 안에서는 `secrets.CTFD_TOKEN` 이 `CTFD_TOKEN` 으로 주입됩니다.
+Actions 안에서는 기본적으로 토큰을 **주입하지 않습니다**. CTFd 호출이 필요하면 `--ctfd` 를 붙이세요.
+
+```bash
+./ctf kit --ctfd --cmd "./scripts/ctfd.sh chals"
+```
+
 토큰은 절대 커밋하지 마세요 (`.gitignore` 에 `flag.txt`, `notes/attachments/` 등록됨).
 
 ## 제약

@@ -21,6 +21,7 @@ usage:
   ./ctf ls                                  최근 실행 목록
   ./ctf ctfd <args...>                      CTFd API (scripts/ctfd.sh)
   ./ctf doctor                              로컬 도구/인증/시크릿 점검
+  ./ctf worktree new|list|rm [name]         에이전트별 작업 트리 분리
 
 공통 옵션:
   --os <runner>       ubuntu-latest | ubuntu-22.04 | ubuntu-24.04 |
@@ -29,6 +30,7 @@ usage:
   --pip "pkgs"        추가 pip 패키지
   --timeout <min>     실행 타임아웃 (run=30, pwn=60, rev=60)
   --artifacts <path>  업로드 경로 (기본 out)
+  --ctfd              CTFd 토큰을 잡에 주입 (기본: 주입 안 함)
   --no-push           로컬 변경 커밋/푸시 생략
   --no-wait           실행만 걸고 종료
 
@@ -76,18 +78,18 @@ show_logs() {
   gh run view "$id" --log | tail -n 200
 }
 
-dispatch() { # $1=workflow, rest=gh -f 인자
-  local wf="$1"; shift
-  local branch before cur id="" i
+dispatch() { # $1=workflow, $2=tag, rest=gh -f 인자
+  local wf="$1" tag="$2"; shift 2
+  local branch id="" i
   branch="$(git rev-parse --abbrev-ref HEAD)"
-  before="$(gh run list -w "$wf" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
-  gh workflow run "$wf" --ref "$branch" "$@" >/dev/null || die "워크플로 실행 실패"
+  gh workflow run "$wf" --ref "$branch" -f "tag=$tag" "$@" >/dev/null || die "워크플로 실행 실패"
   for i in $(seq 1 30); do
     sleep 2
-    cur="$(gh run list -w "$wf" --limit 1 --json databaseId --jq '.[0].databaseId // 0')"
-    if [ "$cur" != "$before" ] && [ "$cur" != "0" ]; then id="$cur"; break; fi
+    id="$(gh run list -w "$wf" --limit 20 --json databaseId,displayTitle \
+      --jq --arg t "$tag" '[.[] | select(.displayTitle | contains($t))][0].databaseId // "0"')"
+    [ "$id" != "0" ] && break
   done
-  [ -n "$id" ] || die "새 실행을 찾지 못했습니다 (gh run list -w $wf 확인)"
+  [ -n "$id" ] && [ "$id" != "0" ] || die "새 실행을 찾지 못했습니다 (gh run list -w $wf 확인)"
   echo "$id"
 }
 
@@ -98,6 +100,26 @@ case "$mode" in
   logs)  shift; show_logs "${1:-}"; exit 0 ;;
   ls)    shift; gh run list --limit 10; exit 0 ;;
   ctfd)  shift; exec "$ROOT/scripts/ctfd.sh" "$@" ;;
+  worktree)
+    shift
+    sub="${1:-new}"; name="${2:-}"
+    case "$sub" in
+      new)
+        [ -n "$name" ] || die "usage: ./ctf worktree new <name>"
+        wt="../$(basename "$ROOT")-$name"
+        git worktree add -q -b "wt/$name" "$wt" || die "worktree 생성 실패: $wt"
+        say "worktree: $wt"
+        say "  cd $wt && cargo xtask ...   (에이전트별로 트리를 분리)"
+        ;;
+      list) git worktree list ;;
+      rm)
+        [ -n "$name" ] || die "usage: ./ctf worktree rm <path>"
+        git worktree remove "$name" || die "worktree 제거 실패"
+        ;;
+      *) die "usage: ./ctf worktree new|list|rm" ;;
+    esac
+    exit 0
+    ;;
   doctor)
     shift
     echo "== 로컬 =="
@@ -131,7 +153,7 @@ case "$mode" in
 esac
 
 script=""; inline=""; args=""; os=""; apt=""; pip=""; tmo=""; arts="out"
-ghidra="true"; wait=1; NO_PUSH=0; profiles="web,forensics,crypto,auto"
+ghidra="true"; wait=1; NO_PUSH=0; profiles="web,forensics,crypto,auto"; ctfd="false"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -145,6 +167,7 @@ while [ $# -gt 0 ]; do
     --ghidra)    ghidra="true"; shift ;;
     --no-ghidra) ghidra="false"; shift ;;
     --profiles)  profiles="$2"; shift 2 ;;
+    --ctfd)      ctfd="true"; shift ;;
     --no-push)   NO_PUSH=1; shift ;;
     --no-wait)   wait=0; shift ;;
     -h|--help)   usage; exit 0 ;;
@@ -190,13 +213,13 @@ if [ -n "$args" ]; then
     pwn|rev|kit) f+=(-f "args=$args") ;;
   esac
 fi
-f+=(-f "runner=$os" -f "artifacts=$arts" -f "timeout_minutes=$tmo")
+f+=(-f "runner=$os" -f "artifacts=$arts" -f "timeout_minutes=$tmo" -f "ctfd=$ctfd")
 if [ -n "$apt" ]; then f+=(-f "apt=$apt"); fi
 if [ -n "$pip" ]; then f+=(-f "pip=$pip"); fi
 if [ "$mode" = "rev" ]; then f+=(-f "with_ghidra=$ghidra"); fi
 if [ "$mode" = "kit" ]; then f+=(-f "with_ghidra=$ghidra" -f "profiles=$profiles"); fi
 
-id="$(dispatch "$wf" "${f[@]}")"
+id="$(dispatch "$wf" "ctf-${mode}-$(date +%s)-$$" "${f[@]}")"
 say "run #$id  https://github.com/$(repo_slug)/actions/runs/$id"
 
 if [ "$wait" = "0" ]; then

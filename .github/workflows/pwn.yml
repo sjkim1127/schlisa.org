@@ -1,4 +1,5 @@
 name: pwn
+run-name: "pwn ${{ inputs.tag }}"
 
 # pwn 특화 러너 — 러너 glibc 버전으로 원격 libc 매칭
 #   22.04 → glibc 2.35 / 24.04 → glibc 2.39
@@ -6,6 +7,14 @@ name: pwn
 on:
   workflow_dispatch:
     inputs:
+      tag:
+        description: '실행 식별자 (ctf CLI가 자동 지정)'
+        type: string
+        default: ''
+      ctfd:
+        description: 'CTFd 토큰 주입 (문제 파일 실행 시 끄세요)'
+        type: boolean
+        default: false
       script:
         description: '익스플로잇 스크립트 (repo 상대경로)'
         required: true
@@ -47,7 +56,7 @@ jobs:
       PYTHONUNBUFFERED: '1'
       TERM: xterm
       PWNLIB_NOTERM: '1'
-      CTFD_TOKEN: ${{ secrets.CTFD_TOKEN }}
+      CTFD_TOKEN: ${{ inputs.ctfd && secrets.CTFD_TOKEN || '' }}
       IN_SCRIPT: ${{ inputs.script }}
       IN_ARGS: ${{ inputs.args }}
       IN_APT: ${{ inputs.apt }}
@@ -63,7 +72,7 @@ jobs:
             ~/.cache/pip
             ~/.ctf-pwn-venv
             ~/.ctf-tools
-          key: ctf-pwn-${{ inputs.runner }}-${{ hashFiles('requirements-pwn.txt') }}
+          key: ctf-pwn-${{ inputs.runner }}-${{ hashFiles('requirements-pwn.txt', 'tools/cache-epoch') }}
           restore-keys: |
             ctf-pwn-${{ inputs.runner }}-
 

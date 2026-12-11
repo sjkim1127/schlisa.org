@@ -8,9 +8,12 @@ LISAthon-ADAPT 2026 예선용 리포입니다. 여러 에이전트(Claude/Codex/
 cargo xtask doctor      # 도구/환경 확인
 cargo xtask init        # 분야 디렉터리 초기화 (.gitkeep)
 cargo xtask inventory   # 파일 목록 + sha256
+cargo xtask triage      # 형식/아키텍처/패킹 힌트 (-v 해시)
 cargo xtask status      # 문제별 진행 상황
 cargo xtask verify <분야>/<문제>
 cargo xtask report      # notes/REPORT.md 생성
+cargo xtask preflight   # 대회 전 종합 점검
+cargo xtask budget      # Actions 캐시/실행 시간
 cargo xtask resources   # CPU/RAM/디스크 + 무거운 프로세스
 ```
 
@@ -50,6 +53,14 @@ scripts/          # Actions 셋업/CTFd 헬퍼
 - **플래그 자동 제출 금지** — 제출은 사람이 직접
 - `flag.txt`, `out/`, `notes/attachments/` 커밋 금지
 - 다른 에이전트의 문제 디렉터리 삭제/덮어쓰기 금지 (README 는 append)
+
+## 다중 에이전트 격리
+
+- 에이전트별로 worktree 를 나눕니다: `./ctf worktree new <이름>`
+- `./ctf` 는 실행 전에 자동 커밋·푸시하므로, 남의 변경을 쓸어담지 않도록 자기 worktree 에서만 실행
+- Actions 실행은 고유 태그(`run-name`)로 찾으므로 동시 실행해도 섞이지 않음
+- `CTFD_TOKEN` 은 기본 미주입 — CTFd 호출 시에만 `--ctfd`
+- 캐시가 낡았으면 `tools/cache-epoch` 값을 올리기
 
 ## 자원 (M4 Pro 24GB)
 

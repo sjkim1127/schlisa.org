@@ -1,4 +1,5 @@
 name: kit
+run-name: "kit ${{ inputs.tag }}"
 
 # 분야별 통합 툴박스 (web / forensics / crypto / auto / ai)
 #   ./ctf kit --cmd "./scripts/ctfd.sh chals"
@@ -6,6 +7,14 @@ name: kit
 on:
   workflow_dispatch:
     inputs:
+      tag:
+        description: '실행 식별자 (ctf CLI가 자동 지정)'
+        type: string
+        default: ''
+      ctfd:
+        description: 'CTFd 토큰 주입 (문제 파일 실행 시 끄세요)'
+        type: boolean
+        default: false
       script:
         description: '실행할 스크립트 (repo 상대경로)'
         type: string
@@ -59,7 +68,7 @@ jobs:
       PYTHONUNBUFFERED: '1'
       TERM: xterm
       PWNLIB_NOTERM: '1'
-      CTFD_TOKEN: ${{ secrets.CTFD_TOKEN }}
+      CTFD_TOKEN: ${{ inputs.ctfd && secrets.CTFD_TOKEN || '' }}
       GH_TOKEN: ${{ github.token }}
       GHIDRA: ${{ inputs.with_ghidra }}
       PROFILES: ${{ inputs.profiles }}
@@ -82,7 +91,7 @@ jobs:
             ~/.cache/ms-playwright
             ~/.cache/torch
             ~/.cache/huggingface
-          key: ctf-kit-v2-${{ inputs.runner }}-${{ hashFiles('tools/versions.env', 'requirements-*.txt') }}
+          key: ctf-kit-v2-${{ inputs.runner }}-${{ hashFiles('tools/versions.env', 'requirements-*.txt', 'tools/cache-epoch') }}
           restore-keys: |
             ctf-kit-v2-${{ inputs.runner }}-
             ctf-kit-${{ inputs.runner }}-

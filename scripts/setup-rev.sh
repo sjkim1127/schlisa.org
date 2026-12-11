@@ -57,7 +57,8 @@ if command -v apt-get >/dev/null 2>&1 && [ "${CTF_SKIP_APT:-0}" != "1" ]; then
   sudo apt-get update -qq || warn "apt update 실패"
   pkgs="file binutils patchelf gdb gdb-multiarch qemu-user-static \
         netcat-openbsd socat unzip xxd jq binwalk upx-ucl radare2 \
-        ruby-full openjdk-21-jdk-headless"
+        ruby-full openjdk-21-jdk-headless wabt apktool uefitool \
+        squashfs-tools qemu-system-arm strace ltrace"
   # shellcheck disable=SC2086
   if ! sudo apt-get install -y -qq --no-install-recommends $pkgs >/dev/null; then
     for p in $pkgs; do
@@ -162,11 +163,83 @@ install_kuna
 install_fission
 install_ghidra
 
+# ---------------------------------------------------------------- 특수 포맷
+install_jadx() {
+  local dir="$TOOLS/jadx" ver="v1.5.7" tmp
+  if [ -x "$dir/bin/jadx" ]; then
+    ln -sf "$dir/bin/jadx" "$BIN/jadx"
+    log "jadx: 캐시 사용"
+    return 0
+  fi
+  tmp="$(mktemp -d)"
+  log "jadx ${ver} 설치"
+  if curl -fsSL --retry 2 --max-time 300 \
+      "https://github.com/skylot/jadx/releases/download/${ver}/jadx-${ver#v}.zip" \
+      -o "$tmp/jadx.zip"; then
+    mkdir -p "$dir"
+    if unzip -q "$tmp/jadx.zip" -d "$dir"; then
+      chmod +x "$dir/bin/jadx" 2>/dev/null || true
+      [ -x "$dir/bin/jadx" ] && ln -sf "$dir/bin/jadx" "$BIN/jadx"
+    else
+      warn "jadx 압축 해제 실패"
+    fi
+  else
+    warn "jadx 다운로드 실패"
+  fi
+  rm -rf "$tmp"
+}
+
+install_cfr() {
+  local dir="$TOOLS/cfr" jar="$dir/cfr.jar" ver="0.152"
+  if [ -f "$jar" ]; then
+    log "cfr: 캐시 사용"
+  else
+    mkdir -p "$dir"
+    log "cfr ${ver} 설치"
+    curl -fsSL --retry 2 --max-time 120 \
+      "https://github.com/leibnitz27/cfr/releases/download/${ver}/cfr-${ver}.jar" \
+      -o "$jar" || warn "cfr 다운로드 실패"
+  fi
+  if [ -f "$jar" ]; then
+    cat > "$BIN/cfr" <<EOF
+#!/usr/bin/env bash
+exec java -jar "$jar" "\$@"
+EOF
+    chmod +x "$BIN/cfr"
+  fi
+}
+
+install_ilspy() {
+  if command -v ilspycmd >/dev/null 2>&1; then
+    log "ilspycmd: 캐시 사용"
+    return 0
+  fi
+  if ! command -v dotnet >/dev/null 2>&1; then
+    warn "dotnet 없음 — ilspycmd 생략 (.NET 문제는 dncil/dnfile 로 대체)"
+    return 0
+  fi
+  log "ilspycmd 설치 (dotnet tool)"
+  dotnet tool install --tool-path "$BIN" ilspycmd >/tmp/ilspy.log 2>&1 \
+    || dotnet tool update --tool-path "$BIN" ilspycmd >>/tmp/ilspy.log 2>&1 \
+    || { warn "ilspycmd 설치 실패"; tail -3 /tmp/ilspy.log | sed 's/^/    /' >&2; }
+}
+
+install_jadx
+install_cfr
+install_ilspy
+
 # ---------------------------------------------------------------- 확인
 log "버전 확인"
 python3 -c 'import angr; print("angr", angr.__version__)' || warn "angr import 실패"
 python3 -c 'import z3; print("z3", z3.get_version_string())' || warn "z3 import 실패"
 python3 -c 'import pwn; print("pwntools", pwn.__version__)' 2>/dev/null || python3 -c 'import importlib.metadata as m; print("pwntools", m.version("pwntools"))' || warn "pwntools import 실패"
+for m in lief frida floss capa miasm xdis; do
+  python3 -c "import $m" 2>/dev/null && echo "  ok   $m" || warn "$m import 실패"
+done
 command -v kuna        >/dev/null && kuna --version 2>&1 | head -1 || warn "kuna 없음"
 command -v fission_cli >/dev/null && fission_cli --version 2>&1 | head -1 || warn "fission_cli 없음"
+for c in jadx cfr wasm2wat apktool uefitool unsquashfs qemu-arm-static; do
+  command -v "$c" >/dev/null && echo "  ok   $c" || warn "$c 없음"
+done
 [ -n "${GHIDRA_INSTALL_DIR:-}" ] && echo "ghidra $GHIDRA_INSTALL_DIR" || true
+echo "  참고: Detect It Easy 는 리눅스 배포 바이너리가 없어 rabin2 -I / capa 로 대체"

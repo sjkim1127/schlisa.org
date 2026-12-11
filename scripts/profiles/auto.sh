@@ -4,10 +4,10 @@ set -uo pipefail
 . "$(dirname "$0")/../lib.sh"
 log "auto 프로필"
 
-apt_install can-utils socat python3-serial iproute2
+apt_install can-utils socat python3-serial iproute2 squashfs-tools sigrok-cli
 
 pip_pkgs python-can cantools canmatrix udsoncan doipclient can-isotp pyserial \
-  pandas matplotlib
+  pandas matplotlib jefferson ubi_reader
 
 # caringcaribou (자동차 퍼징/탐색) — 콘솔 스크립트를 venv 에 설치
 if clone_tool https://github.com/CaringCaribou/caringcaribou caringcaribou; then
@@ -18,6 +18,9 @@ fi
 echo "  안내: vcan 리스너는 CI 커널에서 modprobe 가 막힐 수 있음"
 echo "        python-can 의 'virtual' 버스 또는 candump 로그 분석으로 대체"
 for c in candump cansend canplayer caringcaribou; do
+  need "$c" && echo "  ok   $c" || warn "$c 없음"
+done
+for c in unsquashfs jefferson ubi_reader sigrok-cli; do
   need "$c" && echo "  ok   $c" || warn "$c 없음"
 done
 python3 -c "import can, cantools, udsoncan; print('  ok   python-can/cantools/udsoncan')" \
