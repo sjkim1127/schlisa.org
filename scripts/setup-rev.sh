@@ -106,6 +106,7 @@ install_fission() {
   if [ -n "${exe:-}" ]; then
     log "fission: 캐시 사용"
     add_path "$(dirname "$exe")"
+    ln -sf "$exe" "$BIN/fission_cli"
     return 0
   fi
   log "fission ${FISSION_VERSION} 설치"
@@ -113,7 +114,7 @@ install_fission() {
   local url="https://github.com/fission-systems/Fission/releases/download/${FISSION_VERSION}/fission-x86_64-unknown-linux-gnu.tar.gz"
   if curl -fsSL --retry 3 --max-time 300 "$url" | tar -xz -C "$dist"; then
     exe="$(find "$dist" -type f -name fission_cli | head -1)" || true
-    if [ -n "${exe:-}" ]; then add_path "$(dirname "$exe")"; else warn "fission_cli 를 찾지 못함"; fi
+    if [ -n "${exe:-}" ]; then add_path "$(dirname "$exe")"; ln -sf "$exe" "$BIN/fission_cli"; else warn "fission_cli 를 찾지 못함"; fi
   else
     warn "fission 다운로드 실패 (계속 진행)"
   fi
