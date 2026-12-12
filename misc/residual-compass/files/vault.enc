@@ -1,0 +1,4 @@
+COMPASS-VAULT-v1
+kdf=pbkdf2-sha256;iter=200000;salt=8f9b80bf6f5ef5b604858f3060de9b2f
+verify_sha256_16=92259cb790f2ac11
+ciphertext_hex=647a809456a4fa6d9d91024c5d2afd6e8f3b5ef9e7e54ee5e13ece2c509b0db1531d8df219cc3cd9e8
