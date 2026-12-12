@@ -1,0 +1,6 @@
+# downlink-deputy 후보 (Claude, 2026-12-12). 한 줄에 하나: 이름<TAB>PCO IE hex
+# 위에서부터 가능성 높은 순. 이전에 보낸 10개(probe.log.json)와 겹치지 않음.
+P1_LCP_auth_PAP_only	270c80c02108014100080304c023
+P2_MSCHAPv1_8byte_challenge	271f80c02109014100090305c22380c2230f0117000f08a1b2c3d4a1b2c3d44757
+P3_CHAP_value_size_ff	271b80c02109014100090305c22305c2230b0117000bffa1b2c3d44757
+P4_CHAP_ppp_length_ff	271b80c02109014100090305c22305c2230b011700ff04a1b2c3d44757
