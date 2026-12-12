@@ -1,0 +1,9 @@
+Leaked anonymizer fragment (Python):
+
+  import hashlib
+  def make_uid(name, birth_year, study_ts):
+      h = hashlib.sha256(f"{name}|{birth_year}|{study_ts}".encode()).hexdigest()
+      return "1.2.826.0.1." + str(int(h[:24], 16))
+
+  # study_ts = StudyDate + StudyTime, exactly as retained in the header
+  # Example: StudyDate=20260114, StudyTime=143000 -> '20260114143000'
