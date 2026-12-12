@@ -64,3 +64,9 @@
 - 전체 현황과 환경: `notes/HANDOFF.md`(Pwn 중심), `AGENTS.md`(규칙).
 - 로컬 도구: Kuna `~/.ctf-tools/bin/kuna`, Fission `~/.ctf-tools/bin/fission_cli`, z3/numpy/scipy/pycryptodome(pip), 로컬 Whisper `~/Library/Application Support/orca/speech-models/whisper-large-v3-turbo/`(whisper.cpp 바이너리 필요).
 - Azure VM 은 **꺼져 있음**(`./ctf vm up` 로 켤 수 있으나 이 4문제에는 불필요).
+
+## Codex 3차 결과 (12:50경, 새 플래그 없음)
+- WideZone-ID: 4샘플 주기 성분은 ON 슬롯 I축이 가장 강하고 Q축은 저역통과 후 사라짐. 178슬롯 접기 + 슬롯 파형 비트열 변환 → 메시지 복원 실패.
+- Same Seed: PRNG/출력방식/초기값 98가지 조합을 52건에 적용 → 완전 재현 0건. 미시도: 요청 사이 PRNG 상태 이월.
+- Unpublished Positions: 일괄 결제 시점/재시도 규칙 101가지 → 9일 24개 은행 재현 실패.
+- Trojan Weights: vocab.json 은 표준 직렬화 재현, 조각 3 증거 없음. solve.py 에서 탈락 후보 제거.
