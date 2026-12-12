@@ -1,0 +1,14 @@
+RelayOS — roadside relay-cabinet firmware
+=========================================
+
+1.4.0
+  - Stability and reliability fixes.
+  - Minor maintenance-console cleanups.
+  - Updated build metadata.
+
+1.3.0
+  - Added SHOW command to the maintenance console.
+  - Performance improvements in config handling.
+
+1.2.1
+  - Initial field release.
