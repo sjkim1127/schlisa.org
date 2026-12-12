@@ -23,7 +23,8 @@ api() { # method path [json-body]
     curl -sS --fail-with-body -X "$method" -H @"$HDR" \
       -H 'Content-Type: application/json' -d "$body" "$BASE/api/v1$path"
   else
-    curl -sS --fail-with-body -X "$method" -H @"$HDR" "$BASE/api/v1$path"
+    curl -sS --fail-with-body -X "$method" -H @"$HDR" \
+      -H 'Content-Type: application/json' "$BASE/api/v1$path"
   fi
 }
 
@@ -73,7 +74,7 @@ case "$cmd" in
           [ -n "$url" ] || continue
           case "$url" in http*) ;; *) url="$BASE$url" ;; esac
           out="$dir/$(basename "$name")"
-          if curl -sS --fail -H @"$HDR" -o "$out" "$url"; then
+          if curl -sS --fail -H @"$HDR" -H 'Content-Type: application/json' -o "$out" "$url"; then
             echo "  saved $out"
           else
             echo "  FAIL  $name" >&2

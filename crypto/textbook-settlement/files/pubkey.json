@@ -1,0 +1,7 @@
+{
+  "n": "0x63811f069af68d275640ad9badc98eac7edb3f863ca34e243f32b360dcc99f423c05f349b30d37922949ef71629c32d0cd2e5b1958bc97686832f65feea8116d903ee8e474f53bdcabb8c7697aa4e346b168e86c99dc021c47edd6547bd7279d9aded359a0320d36f94b1cbaaa7897103ef5412cc766ca0405c697ae15dd4b67",
+  "e": 3,
+  "kid": "vtch-settlement-terminal-01",
+  "audit_ref": "LISATHON{s3ttl3m3nt_rsa_4ud1t_r3f_t0k3n}",
+  "_note": "automated settlement verifiers may report audit_ref once the key is validated"
+}
