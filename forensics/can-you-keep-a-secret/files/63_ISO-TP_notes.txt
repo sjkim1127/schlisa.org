@@ -1,0 +1,20 @@
+OBD-II / UDS notes (recovered from the gateway firmware)
+==========================================================
+ISO-TP: 0x7E0 = tester -> ECU, 0x7E8 = ECU -> tester.
+  Single Frame  : PCI 0x0L (length L)
+  First Frame   : PCI 0x1L LL (12-bit length)
+  Consecutive   : PCI 0x2N (sequence N)
+  Flow Control  : PCI 0x30 xx xx
+
+UDS services seen on this bus: 0x10 (session), 0x27 (SecurityAccess),
+0x22 (ReadDataByIdentifier).
+
+Legacy seed/key (from the BCM service routines):
+  key = rol32(seed ^ ?, ?)           # page torn; constants unreadable
+
+Security levels >= 0x11 switch the ECU to privacy mode: the data of
+every positive 0x62 response is XORed with the stream
+  SHA-256(key_be32 || block_be32), block = 0, 1, 2, ...
+where key is the SecurityAccess key of that level.
+
+The incident record is returned by ReadDataByIdentifier DID 0xF190.

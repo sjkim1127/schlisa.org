@@ -1,0 +1,23 @@
+VERSION ""
+
+NS_ :
+
+BS_:
+
+BU_: BCM GW
+
+BO_ 928 BCM_Unlock: 8 BCM
+ SG_ RollingCounter : 7|4@1+ (1,0) [0|15] "" BCM
+ SG_ UnlockCommand : 3|4@1+ (1,0) [0|15] "1=unlock" BCM
+ SG_ Payload : 39|32@1+ (1,0) [0|0] "" BCM
+ SG_ CRC8 : 63|8@1+ (1,0) [0|255] "" BCM
+
+BO_ 929 BCM_Status: 8 BCM
+ SG_ RollingCounter : 7|4@1+ (1,0) [0|15] "" BCM
+ SG_ State : 15|8@1+ (1,0) [0|255] "" BCM
+
+BO_ 2016 UDS_Request: 8 GW
+ SG_ ISO_TP : 63|64@1+ (1,0) [0|0] "" GW
+
+BO_ 2024 UDS_Response: 8 GW
+ SG_ ISO_TP : 63|64@1+ (1,0) [0|0] "" GW

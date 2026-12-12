@@ -1,0 +1,12 @@
+rule Meridian_Beacon_Config
+{
+  strings:
+    $a = "C2CONFIG|XORKEY=" ascii
+    $b = "DGA_ALGO=md5(seed + YYYYMMDD + seq2)" ascii
+    $c = "DNS_TXT_BASE32_XOR" ascii
+  condition:
+    any of them
+}
+
+Triage hint: the implant is fileless .NET. Recover the config from
+memory, rebuild the date-based DGA, then look at DNS TXT answers.

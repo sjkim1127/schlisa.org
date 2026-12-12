@@ -1,0 +1,10 @@
+Body Control Module — E2E Profile 1 notes
+==========================================
+Message : BCM_Unlock (0x3A0)
+CRC     : CRC-8/SMBUS-style, polynomial 0x1D, init 0xFF, xorout 0xFF
+          computed over bytes 0..6, stored in byte 7
+Counter : 4-bit rolling counter in the high nibble of byte 0
+Data ID : none (profile 1, 8-bit CRC)
+
+The gateway accepts any frame with a valid CRC. Counter continuity is
+checked by the BCM state machine, not by the gateway.
