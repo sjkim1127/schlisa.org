@@ -1,0 +1,4 @@
+KINETIC-VAULT-v2
+kdf=pbkdf2-sha256;iter=200000;salt=9b32b624c8646846aef22ef348e106ee
+verify_sha256_16=07f090d3d9782412
+ciphertext_hex=2f0f89e7d176645ce139bc29de8db4438ffc980b4d887905d88dcbaf9b97988dd447c65fd9

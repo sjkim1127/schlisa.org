@@ -1,0 +1,4 @@
+POLYPHON-VAULT-v2
+kdf=pbkdf2-sha256;iter=200000;salt=b8778e8994fac5a93095c03b04591e76
+verify_sha256_16=c73aeb4360c6374e
+ciphertext_hex=446d5af654b3a6b772bc34f61c2f2ac4f0588780cdbe29f20a9c8f70c8a1741a0a3bce45555e8bab

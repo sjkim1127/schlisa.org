@@ -1,0 +1,13 @@
+2026-11-16T16:58:58Z kernel: SE22-AC7 rev C, fw 2.3.1 (2026-10-02), boot #1
+2026-11-16T16:58:59Z cfg: /etc/se22/charger.conf loaded (profile KR-01)
+2026-11-16T16:59:04Z net: eth0 up, dhcp lease 10.40.12.57/24
+2026-11-16T16:59:07Z ntp: synced (stratum 2, offset -0.231 s)
+2026-11-16T16:59:10Z meter: L1-N 239.6 V, 0.00 A, PE ok, RCD self-test pass
+2026-11-16T16:59:13Z zc: harvesting device entropy from zc0
+2026-11-16T17:00:30Z zc: harvest complete (76.91 s), health ok
+2026-11-16T17:00:30Z vault: maintenance credential sealed -> /flash/vault/maint.zcv
+2026-11-16T17:00:32Z ocpp: BootNotification -> Accepted (heartbeat 300 s)
+2026-11-16T17:00:33Z evse: state A (no vehicle)
+2026-11-16T17:01:31Z ocpp: Heartbeat ok
+2026-11-29T10:12:03Z svc: decommission requested by site operator
+2026-11-29T10:12:05Z svc: flash read-out on service port

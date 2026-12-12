@@ -1,0 +1,22 @@
+SecureRelay TCU — crypto-stack manifest (field-unit attestation readout)
+========================================================================
+model        : SecureRelay TCU
+image        : firmware (monolithic, statically linked, stripped)
+
+Declared components
+-------------------
+  secure-random source ..... SoC hardware TRNG (per factory spec)
+  hashing / KDF ............ Monocypher 4.0.2   (vendored, static)
+  transport ................ in-house
+
+Attestation
+-----------
+  crypto-lib version string : "Monocypher 4.0.2"   [matches factory build]
+  crypto-lib fingerprint    : BLAKE2b constants verified against upstream -> OK
+  stack version             : identical to the official 2.4.1 release
+
+Notes
+-----
+  - Produced from the unit's own attestation readout.
+  - Version attribution of the crypto library is CLEAN: the vendored copy is the
+    genuine, unmodified Monocypher 4.0.2.
