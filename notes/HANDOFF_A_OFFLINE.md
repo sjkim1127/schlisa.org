@@ -53,7 +53,9 @@
 **2라운드 에이전트 결론**: 가중치는 **전부 `numpy.random.default_rng(1337)` 로 비트까지 재현**(행 42 만 50배). 하위 비트/부호/자릿수/중복 행/float 속 ASCII 는 모두 배제. safetensors 헤더(키 정렬, 패딩 최소 7칸, 오프셋 연속)와 피클(표준 opcode, 메모 순차, STOP 뒤 없음)도 깨끗. → **조각 3 은 아티팩트 안에 인코딩된 데이터가 없고 "트리거 토큰의 레트스피크"일 가능성이 가장 높음**(앞 조각 규칙: o→0, i→1, e→3 만 사용, a 는 그대로).
 **오답 제출 이력**: `LISATHON{p01s0n3d_3mb3dd1ng_tr1gg3r_g0ld3n_p4r4chut3}` → **incorrect**(1회 소모, `a→4` 를 쓴 변형).
 **후보 순위(모두 미검증)**: ① `…g0ld3n_parachut3}` ② `…g01d3n_parachut3}` ③ `…g0ld3n_p4rachut3}` ④ `…golden_parachute}`. 조합 형태: `LISATHON{p01s0n3d_3mb3dd1ng_tr1gg3r_<조각3>`.
-**제출 여부는 사용자 결정**(추가 오답 시도에 대한 허락을 받은 뒤에만).
+**2차 제출 `…g0ld3n_parachut3}` 도 incorrect**(오답 2회 소모). 레트스피크 후보는 소진, 더 제출 금지. Codex 결과: 배포 README 에 소문자 leetspeak 조건 확인, 조각 3 미확정. 조각 3 위치를 다른 방식(문제 원문의 '세 곳' 재해석)으로 찾아야 함.
+
+**Codex 추가 결과(WideZone-ID)**: 4샘플 주기의 전력 변화 발견(전체를 5구간으로 나눠도 유지) → 심볼 타이밍 단서일 가능성.
 
 ## 참고 위치
 
