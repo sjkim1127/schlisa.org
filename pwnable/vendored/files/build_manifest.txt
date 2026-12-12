@@ -1,0 +1,19 @@
+CarePanel bedside-display unit — firmware build manifest
+=========================================================
+model        : CarePanel CP-2
+image        : firmware (monolithic, statically linked)
+built        : 2019-04-12  (build host: integrator toolchain, offline)
+updates      : none (no package manager; field units are not reflashed)
+
+Declared components
+-------------------
+  carepanel-ui ......... 2.3.1   (in-house)
+  bezel-render ......... 1.0.0   (in-house)
+  libc ................. (toolchain default, static)
+
+Notes
+-----
+  - "Overlay" image decoding is handled inside bezel-render. Third-party
+    decode code copied into the tree at integration time is considered part
+    of bezel-render and is not tracked separately here.
+  - This manifest is maintained by hand.
