@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# 풀이 재현: solve.py 가 찾은 입력이 원본 스크립트에서 CLEARED 인지 확인
+# 문제 원본 CLI 로 실제 판정 재현: CLEARED 이고 exit 0 이어야 한다.
 set -euo pipefail
 cd "$(dirname "$0")"
-out=$(python3 -I solve.py)
+FLAG="$(tr -d '\n' < flag.txt)"
+[[ "$FLAG" == LISATHON\{*\} ]] || { echo "형식 불일치"; exit 1; }
+out="$(python3 files/audit_blob.py "$FLAG")"
 echo "$out"
-flag=$(echo "$out" | sed -n "2p" | sed "s/^b'//; s/'\$//")
-[ "$flag" = "$(cat flag.txt)" ] && echo "$out" | grep -q CLEARED && echo OK
+[[ "$out" == CLEARED* ]]
