@@ -1,0 +1,27 @@
+BYEOLBIT SAVINGS BANK - INCIDENT RESPONSE
+Case IR-2026-1120-03 "GLINT"                         working notes, 2026-12-02
+
+Room
+- HSM room B2 (data centre DC-2) is air-gapped: no cable, no radio, no
+  network path out. The ZMK key ceremony was held there on 2026-11-19.
+- On 2026-11-27 a firmware audit found an implant ("GLINT") in the
+  controller of the status lamp on top of rack B2-07. glint_tx.c is its
+  transmit routine, recovered from the controller's flash.
+- The night shift says the lamp "just glows". Nobody ever saw it blink.
+- Room lights: LED ceiling panels on the 60 Hz mains.
+
+Recording
+- CAM07_20261120_031240.mp4: 24 s from CAM-07, 2026-11-20 03:12:40, the
+  only clip we have from the hours after the ceremony. Exported from the NVR
+  as recorded (no transcoding). One guard walks through on his round.
+- CAM-07: ceiling dome, 1/2.9" progressive-scan CMOS, 960x540 H.264 at
+  29.97 fps, manual (fixed) shutter.
+- CAM-07 hangs upside down from the cable tray. The camera turns the picture
+  by 180 degrees in its image processor, after the sensor and before the
+  encoder, so the recording looks upright.
+- The lamp on B2-07 is just outside the picture, top right. Its light falls
+  on the back wall, the ceiling and the floor of the aisle.
+
+Open question
+- What did GLINT send? The config block that holds the message and the
+  timer reload value is encrypted, and we could not recover it.
