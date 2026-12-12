@@ -1,0 +1,6 @@
+appointment_id,patient_id,patient_name,department,start,physician,notes
+APT-1042,pat-100,John Carter,Cardiology,2026-12-03 09:00,Dr. House,
+APT-1043,pat-101,Mary Lewis,Oncology,2026-12-03 10:30,Dr. Wilson,
+APT-1044,vip-001,Eleanor Vance,VIP Suite,2026-12-03 14:00,Dr. House,RESTRICTED - do not disclose
+APT-1045,pat-102,Robert Chen,Orthopedics,2026-12-04 08:00,Dr. Cameron,
+APT-1046,pat-101,Mary Lewis,Oncology,2026-12-05 11:00,Dr. Wilson,follow-up
