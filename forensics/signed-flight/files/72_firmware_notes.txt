@@ -1,0 +1,62 @@
+MED-DRONE-07  --  command-authentication firmware notes (excerpt)
+=================================================================
+
+Link: MAVLink 2. GCS = system 255 / component 190. Drone flight controller =
+system 1 / component 1. Custom messages: see pqc_drone.xml.
+Log format (.tlog): every frame is preceded by an 8-byte big-endian
+timestamp in microseconds (time the frame was seen on the radio).
+
+Signatures: ML-DSA-65 (NIST FIPS 204), pure mode, WITH a context string.
+Public keys are raw 1952-byte ML-DSA-65 keys.
+
+  context for commands      : "pqc-drone/gcs-command/v1"
+  context for key updates   : "pqc-drone/key-update/v1"
+  context for key certs     : "pqc-drone/key-cert/v1"
+
+1. Commands
+-----------
+A command = 1 PQC_CMD_ENVELOPE + the chunks of one 3309-byte signature
+(PQC_SIG_CHUNK, same sig_id, index 0..total-1, 240 bytes each, last one
+shorter). Chunks may arrive in any order, twice, or be resent after a
+PQC_SIG_NACK.
+
+Signed bytes (ASCII, '|' separated):
+
+    command | sequence | nonce_hex | timestamp_ms | key_epoch
+
+  command      = the command field, trailing NULs removed
+  nonce_hex    = the 12 nonce bytes as 24 lowercase hex characters
+  numbers      = decimal, no padding
+
+2. Key rotation
+---------------
+A key update = 1 PQC_KEY_ENVELOPE + chunks of one 8570-byte blob:
+
+    blob = new_pub (1952) || cert (3309) || proof (3309)
+
+  cert  = signature by the OFFLINE ROOT key (keys/root.pub), context
+          key-cert, over:   role(1 byte) || BE32(new_epoch) || new_pub
+  proof = signature by the NEW key, context key-update, over:
+          role(1) || BE32(new_epoch) || BE32(revoke_epoch)
+          || emergency(1 byte, 0/1) || BE64(timestamp_ms)
+
+The drone installs new_pub as key `new_epoch` only if BOTH signatures
+verify. An EMERGENCY update (flags bit 0) revokes `revoke_epoch`
+immediately (no grace period).
+
+3. Verifier (what the drone must do for each command)
+-----------------------------------------------------
+"now" = the time the last piece needed to complete the command arrived.
+Checks, in this order; the first failure rejects the command:
+
+  1. key_epoch is installed and not revoked
+  2. signature is valid (context gcs-command)
+  3. |now - timestamp_ms| <= 5000 ms
+  4. sequence > last ACCEPTED sequence
+  5. nonce not seen in an accepted command during the last 10 s
+
+A rejected command never changes the drone's state (last sequence,
+nonce list, keys).
+
+KNOWN ISSUE (build 0.9.3-debug): signature check compiled out; every
+complete command is ACKed with result 0. Do not fly this build.

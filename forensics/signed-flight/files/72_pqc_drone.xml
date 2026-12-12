@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!--
+  PQC drone dialect (MED-DRONE-07 firmware). Field order below is the logical
+  order; on the wire MAVLink sorts fields by type size (largest first), as
+  mavgen does. CRC_EXTRA is computed from this file the usual mavgen way.
+  Standard messages used in the log (HEARTBEAT 0, GLOBAL_POSITION_INT 33,
+  STATUSTEXT 253) come from common.xml.
+-->
+<mavlink>
+  <include>common.xml</include>
+  <version>3</version>
+  <dialect>0</dialect>
+  <messages>
+    <message id="50000" name="PQC_SIG_CHUNK">
+      <description>One piece of a post-quantum object (signature, or key update) too large for a single MAVLink frame.</description>
+      <field type="uint16_t" name="sig_id">Signature id, same as in the matching PQC_CMD_ENVELOPE.</field>
+      <field type="uint8_t" name="index">Chunk index, 0..total-1.</field>
+      <field type="uint8_t" name="total">Number of chunks (14 for one ML-DSA-65 signature, 36 for a key update).</field>
+      <field type="uint8_t" name="len">Valid bytes in data (240, less in the last chunk).</field>
+      <field type="uint8_t[240]" name="data">Signature bytes.</field>
+    </message>
+    <message id="50001" name="PQC_CMD_ENVELOPE">
+      <description>Authenticated fields of a GCS command; its ML-DSA-65 signature follows as PQC_SIG_CHUNK messages with the same sig_id.</description>
+      <field type="uint16_t" name="sig_id">Signature id.</field>
+      <field type="uint32_t" name="key_epoch">GCS signing-key epoch.</field>
+      <field type="uint64_t" name="sequence">Monotonic command sequence number.</field>
+      <field type="int64_t" name="timestamp_ms" units="ms">Unix time of signing.</field>
+      <field type="uint8_t[12]" name="nonce">Random nonce.</field>
+      <field type="char[16]" name="command">Command name, NUL padded.</field>
+    </message>
+    <message id="50003" name="PQC_CMD_ACK">
+      <description>Receiver's result for one reliable PQC message (command or key update). Not signed; steers retransmission and the operator display.</description>
+      <field type="uint16_t" name="sig_id">sig_id of the command.</field>
+      <field type="uint64_t" name="sequence">Command sequence (0 if the envelope never arrived).</field>
+      <field type="uint8_t" name="result">0 accepted, 1 bad signature, 2 replay (sequence), 3 replay (nonce), 4 timestamp out of window, 5 unknown key epoch, 6 incomplete (frames lost).</field>
+      <field type="uint8_t" name="chunks_received">Signature chunks received (14 = complete).</field>
+      <field type="uint32_t" name="verify_us" units="us">ML-DSA verification time on the drone.</field>
+    </message>
+    <message id="50004" name="PQC_SIG_NACK">
+      <description>Receiver asks the sender to resend the missing pieces of sig_id (selective retransmission).</description>
+      <field type="uint16_t" name="sig_id">sig_id of the incomplete message.</field>
+      <field type="uint64_t" name="missing">Bit 0 = envelope, bit i+1 = chunk i.</field>
+      <field type="uint8_t" name="round">NACK number for this sig_id (1, 2, ...).</field>
+    </message>
+    <message id="50005" name="PQC_KEY_ENVELOPE">
+      <description>Key rotation/revocation announcement. Its blob (PQC_SIG_CHUNK x36, same sig_id) is: new ML-DSA-65 public key (1952 B) + root certificate (3309 B) + proof signed by the new key (3309 B).</description>
+      <field type="uint16_t" name="sig_id">Signature id.</field>
+      <field type="uint8_t" name="role">'G' = GCS key, 'D' = drone key.</field>
+      <field type="uint32_t" name="new_epoch">Epoch of the announced key.</field>
+      <field type="uint32_t" name="revoke_epoch">Epoch revoked at once (emergency only).</field>
+      <field type="uint8_t" name="flags">Bit 0: emergency (revoke without grace period).</field>
+      <field type="int64_t" name="timestamp_ms" units="ms">Time the update was made.</field>
+    </message>
+  </messages>
+</mavlink>
