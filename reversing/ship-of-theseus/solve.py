@@ -38,3 +38,17 @@ if __name__ == "__main__":
     xs = [n for c, n in toks]
     A, C, M = recover_lcg(xs)
     print("A,C,M =", A, C, M)
+
+    # 3) 이전 상태 역산 -> counter 1..4 의 nonce 가 OTP 4워드
+    Ai = pow(A, -1, M)
+    x, back = xs[0], {}
+    for c in range(0x1d - 1, -1, -1):
+        x = (x - C) * Ai % M
+        back[c] = x
+    otp = [back[c] for c in (1, 2, 3, 4)]
+    print("OTP =", *otp)
+    import subprocess, sys
+    if len(sys.argv) > 1:   # solve.py <firmware> : 실행 가능한 x86-64 Linux 환경에서만
+        out = subprocess.run([sys.argv[1]], input=" ".join(map(str, otp)) + "\n",
+                             capture_output=True, text=True).stdout
+        print(out)
