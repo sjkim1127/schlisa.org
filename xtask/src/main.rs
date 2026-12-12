@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const CATEGORIES: [&str; 7] = [
+const CATEGORIES: [&str; 9] = [
     "reversing",
     "pwnable",
     "crypto",
@@ -23,6 +23,8 @@ const CATEGORIES: [&str; 7] = [
     "forensics",
     "automotive",
     "ai",
+    "misc",
+    "networking",
 ];
 
 fn main() {
