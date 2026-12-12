@@ -1,0 +1,1 @@
+SHA-256(canonical_cef(CEF)) = e158841bcbd8a314befc8b7f2bae31651a37a3c02224bc40f703d5d1b01443d5
