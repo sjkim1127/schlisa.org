@@ -1,4 +1,4 @@
-# Downlink Deputy (Networking, 500, id=49)
+# Downlink Deputy (Networking, 428, id=49)
 
 - 접속: nc ctf.schlisa.org 32528
 

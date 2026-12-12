@@ -71,3 +71,8 @@ safetensors header/offsets, the pickle opcodes/memo, and `vocab.json` serializat
 all canonical.
 
 Reproduce: `./verify.sh`.
+
+
+## Duplicate keys and trigger cosine control
+
+Strict JSON parsing found no duplicate keys in the safetensors header or vocabulary. The complete 177-byte pickle has no POP opcode and ends with STOP at offset 176. Comparing embedding row 42 to every row yields ordinary vocabulary strings at both ends of the cosine ranking: row 42, audit, and score at the high end and model and overdraft at the low end. No third fragment was verified.

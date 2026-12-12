@@ -1,4 +1,4 @@
-# noise archive b · Edited Regions (Forensic, 167, id=97)
+# noise archive b · Edited Regions (Forensic, 100, id=97)
 
 - 접속: https://ctf.schlisa.org:32570/adapt-archive/b
 
